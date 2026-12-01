@@ -1,0 +1,205 @@
+HTML
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Flower of Life</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #14121d;
+      overflow: hidden;
+    }
+    canvas {
+      border-radius: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      background: #191624;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="520" height="520"></canvas>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const r = 56; // 基本となる円の半径
+
+    // フラワーオブライフを構成する円の中心座標（中心 + 第1リング6個 + 第2リング12個）
+    const circles = [];
+
+    // 0: 中心の円
+    circles.push({ x: cx, y: cy, ring: 0, angle: 0 });
+
+    // 1〜6: 中心の周りを囲む6つの円
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI / 3) * i - Math.PI / 2;
+      circles.push({
+        x: cx + r * Math.cos(angle),
+        y: cy + r * Math.sin(angle),
+        ring: 1,
+        angle: i / 6
+      });
+    }
+
+    // 7〜18: 外側の12個の円
+    for (let i = 0; i < 6; i++) {
+      const baseAngle = (Math.PI / 3) * i - Math.PI / 2;
+      // 頂点方向
+      circles.push({
+        x: cx + 2 * r * Math.cos(baseAngle),
+        y: cy + 2 * r * Math.sin(baseAngle),
+        ring: 2,
+        angle: i / 6
+      });
+      // 中間方向（√3 * r の距離）
+      const midAngle = baseAngle + Math.PI / 6;
+      const dist = Math.sqrt(3) * r;
+      circles.push({
+        x: cx + dist * Math.cos(midAngle),
+        y: cy + dist * Math.sin(midAngle),
+        ring: 2,
+        angle: (i + 0.5) / 6
+      });
+    }
+
+    // 演出のタイミング設定（秒）
+    const stepDelay = 0.24; // 1つずつ現れる間隔
+    const appearDuration = 0.75; // 1つが浮かび上がる時間
+    const buildEndTime = circles.length * stepDelay + appearDuration;
+    const glowDuration = 1.6; // 完成後に白く光る時間
+    const holdDuration = 1.4; // 光ったあとの余韻
+    const fadeOutDuration = 1.0; // 次のループへリセットするフェード
+    const totalCycle = buildEndTime + glowDuration + holdDuration + fadeOutDuration;
+
+    let startTime = performance.now();
+
+    // 画面クリックで最初から再生し直せるようにする
+    canvas.addEventListener("click", () => {
+      startTime = performance.now();
+    });
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function draw(now) {
+      const elapsed = ((now - startTime) / 1000) % totalCycle;
+
+      // 背景をクリア
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 全体のフェードアウト（ループの最後だけ少し薄くする）
+      let globalAlpha = 1;
+      if (elapsed > buildEndTime + glowDuration + holdDuration) {
+        const fadeProgress =
+          (elapsed - (buildEndTime + glowDuration + holdDuration)) / fadeOutDuration;
+        globalAlpha = Math.max(0, 1 - fadeProgress);
+      }
+
+      // 完成時の白く光る強さ（0.0 〜 1.0）
+      let whiteGlow = 0;
+      if (elapsed >= buildEndTime && elapsed < buildEndTime + glowDuration) {
+        const g = (elapsed - buildEndTime) / glowDuration;
+        whiteGlow = Math.sin(g * Math.PI);
+      } else if (
+        elapsed >= buildEndTime + glowDuration &&
+        elapsed < buildEndTime + glowDuration + holdDuration
+      ) {
+        // 余韻中はほんのりやわらかく残す
+        whiteGlow = 0.18;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = globalAlpha;
+
+      // 全体を囲む外枠の円（完成が近づくにつれてふわりと現れる）
+      const outerProgress = Math.min(1, Math.max(0, (elapsed - buildEndTime * 0.65) / 0.8));
+      if (outerProgress > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 3.05, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.28 * outerProgress + whiteGlow * 0.45})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 各円を順番に描画
+      circles.forEach((c, index) => {
+        const appearStart = index * stepDelay;
+        const rawProgress = (elapsed - appearStart) / appearDuration;
+        if (rawProgress <= 0) return;
+
+        const p = Math.min(1, rawProgress);
+        const eased = easeOutCubic(p);
+
+        // 色のグラデーション（時間の経過＋位置で色相をなめらかに変化させる）
+        const hue = (195 + c.angle * 150 + elapsed * 18 + c.ring * 25) % 360;
+        const baseColor = `hsla(${hue}, 82%, 68%, ${0.85 * eased})`;
+
+        ctx.save();
+
+        // 完成時に白く光る演出
+        if (whiteGlow > 0) {
+          ctx.shadowColor = `rgba(255, 255, 255, ${0.95 * whiteGlow})`;
+          ctx.shadowBlur = 28 * whiteGlow;
+        } else {
+          ctx.shadowColor = `hsla(${hue}, 90%, 65%, ${0.35 * eased})`;
+          ctx.shadowBlur = 10;
+        }
+
+        // 円の線
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, r * (0.85 + 0.15 * eased), 0, Math.PI * 2);
+        ctx.strokeStyle = baseColor;
+        ctx.lineWidth = 2.1;
+        ctx.stroke();
+
+        // 花びら（重なり）が浮かび上がるような淡い内側の輝き
+        ctx.fillStyle = `hsla(${(hue + 35) % 360}, 85%, 72%, ${0.05 * eased})`;
+        ctx.fill();
+
+        // 完成時の白い光の重ね描き
+        if (whiteGlow > 0.01) {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.85 * whiteGlow})`;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
+
+      // 画面中央のふわっとした白光（完成の瞬間のアクセント）
+      if (whiteGlow > 0.01) {
+        const grad = ctx.createRadialGradient(cx, cy, 5, cx, cy, r * 3.1);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${0.38 * whiteGlow})`);
+        grad.addColorStop(0.55, `rgba(255, 250, 240, ${0.12 * whiteGlow})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+        ctx.save();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@ HTML
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Flower of Life</title>
   <style>
     body {
@@ -13,12 +14,18 @@ HTML
       background: #14121d;
       overflow: hidden;
     }
-    canvas {
-      border-radius: 18px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
-      background: #191624;
-      cursor: pointer;
-    }
+   canvas {
+  width: min(95vw, 95vh);
+  height: min(95vw, 95vh);
+
+  max-width: 520px;
+  max-height: 520px;
+
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  background: #191624;
+  cursor: pointer;
+}
   </style>
 </head>
 <body>

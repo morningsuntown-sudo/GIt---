@@ -319,7 +319,7 @@
     SCALES[mode].forEach((note, idx) => {
       const bar = document.createElement('button');
       bar.className = 'brass-bar';
-      bar.style.height = note.heightPct + '%';
+      bar.style.height = note.heightPct + 'vh';
       bar.dataset.freq = note.freq;
       bar.dataset.index = idx;
       bar.setAttribute('aria-label', `${note.kana} ${note.pitch}`);

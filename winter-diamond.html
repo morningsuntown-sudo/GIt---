@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Winter Diamond</title>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:grid;
+  place-items:center;
+  background:#14121d;
+  overflow:hidden;
+}
+
+canvas{
+  width:min(95vw,95vh);
+  height:min(95vw,95vh);
+  max-width:700px;
+  max-height:700px;
+  background:#191624;
+  border-radius:18px;
+  box-shadow:0 12px 36px rgba(0,0,0,.45);
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas" width="700" height="700"></canvas>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const cx = canvas.width / 2;
+const cy = canvas.height / 2;
+
+const radius = 220;
+
+// 冬のダイヤモンドのメロディ
+const melody = [
+  783.99, // ソ
+  587.33, // レ
+  987.77, // シ
+  783.99, // ソ
+
+  880.00, // ラ
+  987.77, // シ
+  783.99, // ソ
+  587.33, // レ
+
+  783.99, // ソ
+  587.33, // レ
+  987.77, // シ
+  783.99, // ソ
+
+  880.00, // ラ
+  1046.5, // ド↑
+  987.77, // シ
+  783.99  // ソ
+];
+
+const audioCtx =
+new (window.AudioContext || window.webkitAudioContext)();
+
+function playBell(freq){
+
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc1.type = "triangle";
+  osc2.type = "sine";
+
+  osc1.frequency.value = freq;
+  osc2.frequency.value = freq * 2;
+
+  osc1.connect(gain);
+  osc2.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  const t = audioCtx.currentTime;
+
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(0.15,t+0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t+2);
+
+  osc1.start(t);
+  osc2.start(t);
+
+  osc1.stop(t+2);
+  osc2.stop(t+2);
+}
+
+function makeTriangle(rotationDeg){
+
+  const points=[];
+
+  for(let i=0;i<3;i++){
+
+    const angle =
+      (-90 + rotationDeg + i*120)
+      * Math.PI/180;
+
+    points.push({
+      x: cx + radius*Math.cos(angle),
+      y: cy + radius*Math.sin(angle)
+    });
+  }
+
+  return points;
+}
+
+const triangles = [
+  makeTriangle(0),
+  makeTriangle(30),
+  makeTriangle(60),
+  makeTriangle(90)
+];
+
+const segments = [];
+
+triangles.forEach(tri=>{
+
+  segments.push([tri[0],tri[1]]);
+  segments.push([tri[1],tri[2]]);
+  segments.push([tri[2],tri[0]]);
+  segments.push([tri[0],tri[0]]); // 次の開始点
+});
+
+let segmentIndex = 0;
+let progress = 0;
+
+const speed = 0.015;
+
+let glow = 0;
+
+let started = false;
+
+canvas.addEventListener("click",()=>{
+
+  audioCtx.resume();
+
+  started = true;
+
+  segmentIndex = 0;
+  progress = 0;
+  glow = 0;
+});
+
+function lerp(a,b,t){
+  return a + (b-a)*t;
+}
+
+function draw(){
+
+  requestAnimationFrame(draw);
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(!started){
+
+    ctx.fillStyle="white";
+    ctx.font="24px sans-serif";
+    ctx.textAlign="center";
+    ctx.fillText("Tap to Start",cx,cy);
+    return;
+  }
+
+  progress += speed;
+
+  if(progress >= 1){
+
+    progress = 0;
+
+    segmentIndex++;
+
+    if(segmentIndex > 0 &&
+       segmentIndex <= melody.length){
+
+      playBell(
+        melody[segmentIndex-1]
+      );
+    }
+
+    if(segmentIndex >= segments.length){
+
+      glow = 1;
+      segmentIndex = 0;
+    }
+  }
+
+  const hueBase =
+    (performance.now()*0.02 + 200) % 360;
+
+  // 発光
+  if(glow > 0.01){
+
+    const g =
+      ctx.createRadialGradient(
+        cx,cy,20,
+        cx,cy,320
+      );
+
+    g.addColorStop(
+      0,
+      `rgba(255,255,255,${0.4*glow})`
+    );
+
+    g.addColorStop(
+      1,
+      "rgba(255,255,255,0)"
+    );
+
+    ctx.fillStyle = g;
+
+    ctx.beginPath();
+    ctx.arc(cx,cy,320,0,Math.PI*2);
+    ctx.fill();
+
+    glow *= 0.98;
+  }
+
+  ctx.lineWidth = 2.5;
+
+  for(let i=0;i<segmentIndex;i++){
+
+    const [a,b] = segments[i];
+
+    const hue =
+      (hueBase + i*15)%360;
+
+    ctx.strokeStyle =
+      `hsla(${hue},85%,70%,0.9)`;
+
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.lineTo(b.x,b.y);
+    ctx.stroke();
+  }
+
+  if(segmentIndex < segments.length){
+
+    const [a,b] =
+      segments[segmentIndex];
+
+    const x =
+      lerp(a.x,b.x,progress);
+
+    const y =
+      lerp(a.y,b.y,progress);
+
+    const hue =
+      (hueBase + segmentIndex*15)%360;
+
+    ctx.strokeStyle =
+      `hsla(${hue},85%,70%,0.9)`;
+
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.lineTo(x,y);
+    ctx.stroke();
+
+    ctx.shadowColor="white";
+    ctx.shadowBlur=20;
+
+    ctx.fillStyle="white";
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fill();
+  }
+
+}
+
+draw();
+
+</script>
+
+</body>
+</html>

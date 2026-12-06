@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>AURIS Glockenspiel</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #f4ede2; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #523a20; }
+  .app { width: 100vw; height: 100dvh; display: flex; flex-direction: column; padding: 8px 14px 12px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 8px; }
+  h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.14em; color: #5c4022; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .group { display: flex; background: rgba(92,64,34,0.1); border-radius: 18px; padding: 2px; }
+  .pill { border: none; background: transparent; color: #6b4e2e; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 15px; cursor: pointer; }
+  .pill.active { background: #fffdf8; color: #422c14; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+  .sustain { display: flex; align-items: center; gap: 5px; background: rgba(92,64,34,0.08); padding: 4px 10px; border-radius: 15px; font-size: 11px; font-weight: 700; }
+  .sustain input { width: 64px; accent-color: #b8862d; }
+  .play { border: none; background: #b8862d; color: #fff; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 15px; cursor: pointer; }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .wood {
+    width: 100%; height: 100%; max-width: 1040px;
+    background: linear-gradient(175deg, #ebd5b0, #d6b684 60%, #c59f68);
+    border-radius: 32px 26px 56px 26px;
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.6), 0 8px 20px rgba(72,48,20,0.18);
+    padding: 16px 22px; position: relative; display: flex; align-items: center;
+  }
+  .felt { position: absolute; left: 26px; right: 26px; height: 6px; background: #8f2929; border-radius: 3px; pointer-events: none; }
+  .felt.top { top: 21%; }
+  .felt.bot { bottom: 21%; transform: rotate(-1.2deg); }
+  .bars { width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: clamp(8px, 1.8vw, 18px); z-index: 2; }
+  .bar {
+    flex: 1; max-width: 105px; border: none; border-radius: 10px;
+    background: linear-gradient(95deg, #d4a332, #f8e082 30%, #e8be48 70%, #c49323);
+    box-shadow: 0 5px 10px rgba(68,45,12,0.28), inset 0 1px 2px rgba(255,253,235,0.9);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 12px 4px; cursor: pointer; transition: transform 0.08s, filter 0.15s;
+  }
+  .bar.hit { transform: scale(0.965); filter: brightness(1.18); box-shadow: 0 0 20px rgba(255,235,130,0.85); }
+  .pin { width: 7px; height: 7px; border-radius: 50%; background: #8f6819; pointer-events: none; }
+  .kana { display: block; font-size: clamp(16px, 2.5vw, 24px); font-weight: 800; color: #523806; pointer-events: none; }
+  .pitch { display: block; font-size: clamp(10px, 1.3vw, 12px); font-weight: 700; color: #785512; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>AURIS</h1>
+    <div class="controls">
+      <div class="group">
+        <button class="pill active" id="btnPenta">ペンタ7音</button>
+        <button class="pill" id="btnDia">ダイアトニック8音</button>
+      </div>
+      <div class="group">
+        <button class="pill active" id="btnWood">ウッド</button>
+        <button class="pill" id="btnRubber">ラバー</button>
+      </div>
+      <div class="sustain">
+        <span>余韻</span>
+        <input type="range" id="susRange" min="2.5" max="8.0" step="0.5" value="5.5">
+        <span id="susVal">5.5秒</span>
+      </div>
+      <button class="play" id="btnPlay">♪ きらきら星</button>
+    </div>
+  </header>
+  <div class="stage" id="stage">
+    <div class="wood">
+      <div class="felt top"></div>
+      <div class="felt bot"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let ctx = null, mode = 'penta', mallet = 'wood', sustain = 5.5, timer = null;
+  const SCALES = {
+    penta: [
+      { id:'D6', k:'レ', f:1174.66, h:'96%' }, { id:'E6', k:'ミ', f:1318.51, h:'89%' },
+      { id:'G6', k:'ソ', f:1567.98, h:'82%' }, { id:'A6', k:'ラ', f:1760.00, h:'75%' },
+      { id:'B6', k:'シ', f:1975.53, h:'68%' }, { id:'D7', k:'レ', f:2349.32, h:'61%' },
+      { id:'E7', k:'ミ', f:2637.02, h:'54%' }
+    ],
+    dia: [
+      { id:'C6', k:'ド', f:1046.50, h:'96%' }, { id:'D6', k:'レ', f:1174.66, h:'90%' },
+      { id:'E6', k:'ミ', f:1318.51, h:'84%' }, { id:'F6', k:'ファ', f:1396.91, h:'78%' },
+      { id:'G6', k:'ソ', f:1567.98, h:'72%' }, { id:'A6', k:'ラ', f:1760.00, h:'66%' },
+      { id:'B6', k:'シ', f:1975.53, h:'60%' }, { id:'C7', k:'ド', f:2093.00, h:'54%' }
+    ]
+  };
+
+  function playTone(freq) {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime, w = mallet === 'wood';
+    partial(freq, w ? 0.30 : 0.34, sustain, now);
+    partial(freq * 2, w ? 0.11 : 0.06, sustain * 0.72, now);
+    partial(freq * 3, w ? 0.035 : 0.012, sustain * 0.45, now);
+    if (w) {
+      partial(freq * 2.756, 0.085, 0.22, now);
+      partial(freq * 5.404, 0.03, 0.08, now);
+    } else {
+      partial(freq * 2.756, 0.025, 0.12, now);
+    }
+  }
+
+  function partial(freq, peak, dur, t) {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.007);
+    g.gain.exponentialRampToValueAtTime(peak * 0.28, t + dur * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.00001, t + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+
+  const barsEl = document.getElementById('bars');
+  function render() {
+    barsEl.innerHTML = '';
+    SCALES[mode].forEach(n => {
+      const b = document.createElement('button');
+      b.className = 'bar'; b.style.height = n.h;
+      b.dataset.id = n.id; b.dataset.f = n.f;
+      b.innerHTML = `<span class="pin"></span><div><span class="kana">${n.k}</span><span class="pitch">${n.id}</span></div><span class="pin"></span>`;
+      barsEl.appendChild(b);
+    });
+  }
+
+  function strike(b) {
+    if (!b) return;
+    playTone(parseFloat(b.dataset.f));
+    b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('hit'), 350);
+  }
+
+  const stage = document.getElementById('stage'), ptrs = new Map();
+  stage.addEventListener('pointerdown', e => {
+    stopSong(); stage.setPointerCapture(e.pointerId);
+    const b = e.target.closest('.bar'); ptrs.set(e.pointerId, b); if (b) strike(b);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const b = el ? el.closest('.bar') : null;
+    if (b && b !== ptrs.get(e.pointerId)) { ptrs.set(e.pointerId, b); strike(b); }
+  });
+  const up = e => ptrs.delete(e.pointerId);
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+
+  const SONG = [
+    ['C6',500],['C6',500],['G6',500],['G6',500],['A6',500],['A6',500],['G6',1000],
+    ['F6',500],['F6',500],['E6',500],['E6',500],['D6',500],['D6',500],['C6',1000],
+    ['G6',500],['G6',500],['F6',500],['F6',500],['E6',500],['E6',500],['D6',1000],
+    ['G6',500],['G6',500],['F6',500],['F6',500],['E6',500],['E6',500],['D6',1000],
+    ['C6',500],['C6',500],['G6',500],['G6',500],['A6',500],['A6',500],['G6',1000],
+    ['F6',500],['F6',500],['E6',500],['E6',500],['D6',500],['D6',500],['C6',1000]
+  ];
+  const btnPlay = document.getElementById('btnPlay');
+  function stopSong() { clearTimeout(timer); timer = null; btnPlay.textContent = '♪ きらきら星'; }
+  btnPlay.onclick = () => {
+    if (timer) return stopSong();
+    if (mode !== 'dia') { mode = 'dia'; setAct('btnDia','btnPenta'); render(); }
+    btnPlay.textContent = '■ 停止';
+    let i = 0;
+    const step = () => {
+      if (i >= SONG.length) return stopSong();
+      const [id, ms] = SONG[i++];
+      strike(barsEl.querySelector(`.bar[data-id="${id}"]`));
+      timer = setTimeout(step, ms);
+    };
+    step();
+  };
+
+  const setAct = (a, b) => { document.getElementById(a).classList.add('active'); document.getElementById(b).classList.remove('active'); };
+  document.getElementById('btnPenta').onclick = () => { stopSong(); mode = 'penta'; setAct('btnPenta','btnDia'); render(); };
+  document.getElementById('btnDia').onclick = () => { stopSong(); mode = 'dia'; setAct('btnDia','btnPenta'); render(); };
+  document.getElementById('btnWood').onclick = () => { mallet = 'wood'; setAct('btnWood','btnRubber'); };
+  document.getElementById('btnRubber').onclick = () => { mallet = 'rubber'; setAct('btnRubber','btnWood'); };
+  document.getElementById('susRange').oninput = e => { sustain = parseFloat(e.target.value); document.getElementById('susVal').textContent = sustain.toFixed(1) + '秒'; };
+  render();
+</script>
+</body>
+</html>

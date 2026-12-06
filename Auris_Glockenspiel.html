@@ -2,369 +2,102 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<title>AURIS Glockenspiel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>アウリス風グロッケンシュピール</title>
 <style>
-  * {
+  body {
+    font-family: sans-serif;
+    text-align: center;
+    background: #fdfaf5;
     margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
+    padding: 16px;
     user-select: none;
     -webkit-user-select: none;
   }
-
-  html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #f5efe6;
-    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Kaku Gothic ProN", sans-serif;
-  }
-
-  /* 画面全体を木の温もりあるフレームにする */
-  .app-container {
-    width: 100vw;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-    background: radial-gradient(circle at 50% 30%, #fbf7f0 0%, #eadfce 100%);
-  }
-
-  /* 上部のコンパクトなヘッダー（横画面の縦幅を圧迫しない設計） */
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 40px;
-    padding: 0 8px;
-    flex-shrink: 0;
-  }
-
-  .brand {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-  }
-
-  .brand h1 {
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
+  h2 {
+    margin: 4px 0 12px;
+    font-size: 18px;
     color: #5c4328;
   }
-
-  .brand span {
-    font-size: 11px;
-    color: #8c7051;
-    letter-spacing: 0.05em;
-  }
-
-  .mode-switch {
+  .bars {
     display: flex;
-    background: rgba(92, 67, 40, 0.1);
-    border-radius: 20px;
-    padding: 3px;
-    gap: 4px;
-  }
-
-  .mode-btn {
-    border: none;
-    background: transparent;
-    color: #6b5032;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 5px 14px;
-    border-radius: 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .mode-btn.active {
-    background: #fffdf9;
-    color: #4a351c;
-    box-shadow: 0 2px 6px rgba(74, 53, 28, 0.15);
-  }
-
-  /* アウリス社風の白木（カエデ・カバ）台座フレーム */
-  .wood-frame {
-    flex: 1;
-    margin-top: 6px;
-    background: linear-gradient(175deg, #e7cfa8 0%, #d6b684 55%, #c5a06b 100%);
-    border-radius: 22px 22px 36px 22px;
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.6),
-      inset 0 -4px 10px rgba(120, 82, 38, 0.25),
-      0 8px 20px rgba(74, 53, 28, 0.18);
-    padding: 14px 18px;
-    display: flex;
-    align-items: center;
     justify-content: center;
-    position: relative;
-    touch-action: none; /* スライド演奏（グリッサンド）用 */
+    gap: 12px;
+    align-items: flex-end;
+    height: 75vh;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+    background: #e5cca3;
+    border-radius: 18px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
   }
-
-  /* 台座のフェルトライン装飾 */
-  .wood-frame::before,
-  .wood-frame::after {
-    content: "";
-    position: absolute;
-    left: 24px;
-    right: 24px;
-    height: 6px;
-    background: rgba(135, 38, 38, 0.65);
-    border-radius: 3px;
-    pointer-events: none;
-  }
-  .wood-frame::before { top: 22%; }
-  .wood-frame::after { bottom: 22%; }
-
-  /* 音板の並び（横画面いっぱいに均等配置） */
-  .bars-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: clamp(8px, 1.8vw, 18px);
-    z-index: 2;
-  }
-
-  /* 真鍮（ブラス）の音板 */
-  .brass-bar {
+  button {
     flex: 1;
-    max-width: 110px;
+    max-width: 90px;
     border: none;
-    border-radius: 10px;
-    background: linear-gradient(
-      90deg,
-      #d8ab3c 0%,
-      #f6dc7a 28%,
-      #e8bf4c 65%,
-      #c99a2c 100%
-    );
-    box-shadow:
-      0 6px 12px rgba(70, 48, 15, 0.3),
-      inset 0 1px 2px rgba(255, 252, 230, 0.9),
-      inset 0 -2px 4px rgba(145, 102, 16, 0.5);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 4px;
+    border-radius: 8px;
     cursor: pointer;
-    position: relative;
-    transition: transform 0.06s ease, filter 0.15s ease;
+    background: linear-gradient(180deg, #f3d06b, #d4a338);
+    color: #4a3500;
+    font-weight: bold;
+    font-size: 18px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.18);
+    transition: transform 0.05s;
   }
-
-  /* 真鍮の留めピン表現 */
-  .pin {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #fff8d6, #966f1e);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    pointer-events: none;
-  }
-
-  .note-label {
-    text-align: center;
-    pointer-events: none;
-  }
-
-  .note-kana {
-    display: block;
-    font-size: clamp(16px, 2.6vw, 24px);
-    font-weight: 700;
-    color: #543b08;
-    text-shadow: 0 1px 0 rgba(255, 250, 220, 0.7);
-  }
-
-  .note-pitch {
-    display: block;
-    font-size: clamp(10px, 1.4vw, 13px);
-    font-weight: 600;
-    color: #785714;
-    margin-top: 2px;
-  }
-
-  /* 叩いた瞬間のアニメーションと光の余韻 */
-  .brass-bar.hit {
-    transform: scale(0.965);
-    filter: brightness(1.16);
-    box-shadow:
-      0 2px 6px rgba(70, 48, 15, 0.25),
-      0 0 24px rgba(255, 232, 130, 0.85),
-      inset 0 0 10px rgba(255, 255, 255, 0.8);
-  }
-
-  /* スマホ縦持ち時のやさしい案内 */
-  @media (orientation: portrait) and (max-width: 600px) {
-    .brand span { display: none; }
+  button:active {
+    transform: scale(0.95);
+    background: #ffe48f;
   }
 </style>
 </head>
 <body>
-  <div class="app-container">
-    <header>
-      <div class="brand">
-        <h1>AURIS</h1>
-        <span>BRASS GLOCKENSPIEL</span>
-      </div>
-      <div class="mode-switch">
-        <button class="mode-btn active" id="btnPenta">ペンタトニック 7音</button>
-        <button class="mode-btn" id="btnDia">ダイアトニック 8音</button>
-      </div>
-    </header>
+  <h2>アウリス風 ペンタトニック7音</h2>
+  <div class="bars" id="bars"></div>
 
-    <div class="wood-frame" id="woodFrame">
-      <div class="bars-container" id="barsContainer"></div>
-    </div>
-  </div>
+  <script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [
+      { name: 'レ', freq: 1174.66, height: '98%' },
+      { name: 'ミ', freq: 1318.51, height: '91%' },
+      { name: 'ソ', freq: 1567.98, height: '84%' },
+      { name: 'ラ', freq: 1760.00, height: '77%' },
+      { name: 'シ', freq: 1975.53, height: '70%' },
+      { name: 'レ', freq: 2349.32, height: '63%' },
+      { name: 'ミ', freq: 2637.02, height: '56%' }
+    ];
 
-<script>
-  // Web Audio API（余韻を約2倍の5.6秒に設定し、音が美しく重なり合う設計）
-  let audioCtx = null;
-
-  function initAudio() {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playGlockenspiel(freq) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      // 余韻を2倍（5.6秒）に設定
+      createHarmonic(freq, 0.35, 5.6, now);
+      createHarmonic(freq * 2, 0.10, 3.0, now);
+      createHarmonic(freq * 2.76, 0.06, 0.25, now);
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
+
+    function createHarmonic(frequency, volume, duration, startTime) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration);
     }
-  }
 
-  function playAurisGlockenspiel(freq) {
-    initAudio();
-    const now = audioCtx.currentTime;
-    const sustain = 5.6; // 以前の2.8秒から2倍に延長
-
-    // 1. 基音（空間に長く豊かに溶け残るメインの響き）
-    createHarmonic(freq, 0.34, sustain, now);
-
-    // 2. 第2倍音（1オクターブ上の透明なきらめき）
-    createHarmonic(freq * 2, 0.10, sustain * 0.65, now);
-
-    // 3. 第3倍音（ほのかな鈴のような余韻）
-    createHarmonic(freq * 3, 0.035, sustain * 0.4, now);
-
-    // 4. 非整数倍音（2.756倍：真鍮板を叩いた瞬間の澄んだアタック音）
-    createHarmonic(freq * 2.756, 0.065, 0.24, now);
-  }
-
-  function createHarmonic(frequency, peakVolume, duration, startTime) {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(frequency, startTime);
-
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakVolume, startTime + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.00001, startTime + duration);
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    osc.start(startTime);
-    osc.stop(startTime + duration);
-  }
-
-  // 音階データ（高さ比率 heightPct で高音に向かって自然に短くなる本物のシルエットを再現）
-  const SCALES = {
-    penta: [
-      { kana: 'レ', pitch: 'D6', freq: 1174.66, heightPct: 96 },
-      { kana: 'ミ', pitch: 'E6', freq: 1318.51, heightPct: 90 },
-      { kana: 'ソ', pitch: 'G6', freq: 1567.98, heightPct: 84 },
-      { kana: 'ラ', pitch: 'A6', freq: 1760.00, heightPct: 78 },
-      { kana: 'シ', pitch: 'B6', freq: 1975.53, heightPct: 72 },
-      { kana: 'レ', pitch: 'D7', freq: 2349.32, heightPct: 66 },
-      { kana: 'ミ', pitch: 'E7', freq: 2637.02, heightPct: 60 }
-    ],
-    dia: [
-      { kana: 'ド', pitch: 'C6', freq: 1046.50, heightPct: 96 },
-      { kana: 'レ', pitch: 'D6', freq: 1174.66, heightPct: 91 },
-      { kana: 'ミ', pitch: 'E6', freq: 1318.51, heightPct: 86 },
-      { kana: 'ファ', pitch: 'F6', freq: 1396.91, heightPct: 81 },
-      { kana: 'ソ', pitch: 'G6', freq: 1567.98, heightPct: 76 },
-      { kana: 'ラ', pitch: 'A6', freq: 1760.00, heightPct: 71 },
-      { kana: 'シ', pitch: 'B6', freq: 1975.53, heightPct: 66 },
-      { kana: 'ド', pitch: 'C7', freq: 2093.00, heightPct: 61 }
-    ]
-  };
-
-  const barsContainer = document.getElementById('barsContainer');
-  const btnPenta = document.getElementById('btnPenta');
-  const btnDia = document.getElementById('btnDia');
-  let activeTouches = new Map(); // マルチタッチ・スライド演奏の管理
-
-  function triggerBar(barEl) {
-    if (!barEl || !barEl.dataset.freq) return;
-    const freq = parseFloat(barEl.dataset.freq);
-    playAurisGlockenspiel(freq);
-
-    barEl.classList.remove('hit');
-    void barEl.offsetWidth; // アニメーション再トリガー
-    barEl.classList.add('hit');
-    clearTimeout(barEl._hitTimer);
-    barEl._hitTimer = setTimeout(() => barEl.classList.remove('hit'), 320);
-  }
-
-  function renderBars(mode) {
-    barsContainer.innerHTML = '';
-    SCALES[mode].forEach((note, idx) => {
-      const bar = document.createElement('button');
-      bar.className = 'brass-bar';
-      bar.style.height = note.heightPct + 'vh';
-      bar.dataset.freq = note.freq;
-      bar.dataset.index = idx;
-      bar.setAttribute('aria-label', `${note.kana} ${note.pitch}`);
-
-      bar.innerHTML = `
-        <span class="pin"></span>
-        <div class="note-label">
-          <span class="note-kana">${note.kana}</span>
-          <span class="note-pitch">${note.pitch}</span>
-        </div>
-        <span class="pin"></span>
-      `;
-      barsContainer.appendChild(bar);
+    const container = document.getElementById('bars');
+    notes.forEach(note => {
+      const btn = document.createElement('button');
+      btn.textContent = note.name;
+      btn.style.height = note.height;
+      btn.onpointerdown = () => playGlockenspiel(note.freq);
+      container.appendChild(btn);
     });
-  }
-
-  // Pointer Events によるマルチタッチ＆グリッサンド対応
-  const woodFrame = document.getElementById('woodFrame');
-
-  woodFrame.addEventListener('pointerdown', (e) => {
-    woodFrame.setPointerCapture(e.pointerId);
-    const targetBar = e.target.closest('.brass-bar');
-    if (targetBar) {
-      activeTouches.set(e.pointerId, targetBar);
-      triggerBar(targetBar);
-    } else {
-      activeTouches.set(e.pointerId, null);
-    }
-  });
-
-  woodFrame.addEventListener('pointermove', (e) => {
-    if (!activeTouches.has(e.pointerId)) return;
-    const elUnderFinger = document.elementFromPoint(e.clientX, e.clientY);
-    const bar = elUnderFinger ? elUnderFinger.closest('.brass-bar') : null;
-    const prevBar = activeTouches.get(e.pointerId);
-
-    if (bar && bar !== prevBar) {
-      activeTouches.set(e.pointerId, bar);
-      triggerBar(bar);
-    } else if (!bar) {
-      activeTouches.set(e.pointerId, null);
-    }
-  });
-
-  function clearPointer(e) {
-    activeTouches.delete(e.pointerId);
-  }
-  woodFrame.addEventListener('pointerup', clearPointer);
+  </script>
+</body>
+</html>

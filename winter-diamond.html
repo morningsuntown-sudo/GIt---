@@ -6,27 +6,28 @@
 <title>Winter Diamond</title>
 
 <style>
+
 body{
-  margin:0;
-  height:100vh;
-  display:grid;
-  place-items:center;
-  background:#14121d;
-  overflow:hidden;
+    margin:0;
+    height:100vh;
+    display:grid;
+    place-items:center;
+    background:#14121d;
+    overflow:hidden;
 }
 
 canvas{
-  width:min(95vw,95vh);
-  height:min(95vw,95vh);
-  max-width:700px;
-  max-height:700px;
-  background:#191624;
-  border-radius:18px;
-  box-shadow:0 12px 36px rgba(0,0,0,.45);
+    width:min(95vw,95vh);
+    height:min(95vw,95vh);
+    max-width:700px;
+    max-height:700px;
+    background:#191624;
+    border-radius:18px;
+    box-shadow:0 12px 36px rgba(0,0,0,.45);
 }
+
 </style>
 </head>
-
 <body>
 
 <canvas id="canvas" width="700" height="700"></canvas>
@@ -36,262 +37,335 @@ canvas{
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-const cx = canvas.width / 2;
-const cy = canvas.height / 2;
+const cx = canvas.width/2;
+const cy = canvas.height/2;
 
 const radius = 220;
 
-// 冬のダイヤモンドのメロディ
 const melody = [
-  1567.98, // ソ
-  1174.66, // レ
-  1975.53, // シ
-  1567.98, // ソ
 
-  1760.00, // ラ
-  1975.53, // シ
-  1567.98, // ソ
-  1174.66, // レ
+{freq:1567.98, final:false}, // ソ
+{freq:1174.66, final:false}, // レ
+{freq:1975.53, final:false}, // シ
+{freq:1567.98, final:false}, // ソ
 
-  1567.98,
-  1174.66,
-  1975.53,
-  1567.98,
+{freq:1760.00, final:false}, // ラ
+{freq:1975.53, final:false}, // シ
+{freq:1567.98, final:false}, // ソ
+{freq:1174.66, final:false}, // レ
 
-  1760.00,
-  2093.00, // ド↑
-  1975.53,
-  1567.98
+{freq:1567.98, final:false}, // ソ
+{freq:1174.66, final:false}, // レ
+{freq:1975.53, final:false}, // シ
+{freq:1567.98, final:false}, // ソ
+
+{freq:1760.00, final:false}, // ラ
+{freq:2093.00, final:false}, // ド↑
+{freq:1975.53, final:false}, // シ
+
+{freq:1567.98, final:true}   // 最後のソ
 ];
+
 const audioCtx =
 new (window.AudioContext || window.webkitAudioContext)();
 
-function playGlockenspiel(freq) {
+function playBell(freq,isFinal=false){
 
-  const now = audioCtx.currentTime;
+    const t = audioCtx.currentTime;
 
-  createHarmonic(freq, 0.5, 2.8, now);
+    createTone(freq,0.35,isFinal?6.0:2.8,t);
 
-  createHarmonic(freq * 2, 0.15, 1.5, now);
+    createTone(freq*2,0.10,isFinal?4.0:1.5,t);
 
-  createHarmonic(freq * 2.76, 0.08, 0.25, now);
+    createTone(freq*2.76,0.06,0.25,t);
+
 }
 
-function createHarmonic(
-  frequency,
-  volume,
-  duration,
-  startTime
-) {
+function createTone(freq,volume,duration,start){
 
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
 
-  osc.type = 'sine';
+    osc.type = "sine";
 
-  osc.frequency.setValueAtTime(
-    frequency,
-    startTime
-  );
+    osc.frequency.setValueAtTime(freq,start);
 
-  gain.gain.setValueAtTime(
-    0.001,
-    startTime
-  );
+    gain.gain.setValueAtTime(0.001,start);
+    gain.gain.linearRampToValueAtTime(volume,start+0.01);
 
-  gain.gain.linearRampToValueAtTime(
-    volume,
-    startTime + 0.01
-  );
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        start+duration
+    );
 
-  gain.gain.exponentialRampToValueAtTime(
-    0.0001,
-    startTime + duration
-  );
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
 
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start+duration);
 
-  osc.start(startTime);
-  osc.stop(startTime + duration);
-}
-function makeTriangle(rotationDeg){
-
-  const points=[];
-
-  for(let i=0;i<3;i++){
-
-    const angle =
-      (-90 + rotationDeg + i*120)
-      * Math.PI/180;
-
-    points.push({
-      x: cx + radius*Math.cos(angle),
-      y: cy + radius*Math.sin(angle)
-    });
-  }
-
-  return points;
 }
 
-const triangles = [
-  makeTriangle(0),
-  makeTriangle(30),
-  makeTriangle(60),
-  makeTriangle(90)
+function makeTriangle(rotation){
+
+    const pts=[];
+
+    for(let i=0;i<3;i++){
+
+        const a=
+        (-90+rotation+i*120)
+        *Math.PI/180;
+
+        pts.push({
+            x:cx+radius*Math.cos(a),
+            y:cy+radius*Math.sin(a)
+        });
+    }
+
+    return pts;
+}
+
+const triangles=[
+    makeTriangle(0),
+    makeTriangle(30),
+    makeTriangle(60),
+    makeTriangle(90)
 ];
 
-const segments = [];
+const segments=[];
 
-triangles.forEach(tri=>{
+triangles.forEach(t=>{
 
-  segments.push([tri[0],tri[1]]);
-  segments.push([tri[1],tri[2]]);
-  segments.push([tri[2],tri[0]]);
-  segments.push([tri[0],tri[0]]); // 次の開始点
+    segments.push([t[0],t[1]]);
+    segments.push([t[1],t[2]]);
+    segments.push([t[2],t[0]]);
+    segments.push([t[0],t[0]]);
+
 });
 
-let segmentIndex = 0;
-let progress = 0;
+let segmentIndex=0;
+let progress=0;
 
-const speed = 0.015;
+let started=false;
 
-let glow = 0;
+let finalGlow=false;
+let glowTime=0;
 
-let started = false;
+const speed=0.015;
 
-canvas.addEventListener("click",()=>{
+canvas.addEventListener("click",async()=>{
 
-  audioCtx.resume();
+    await audioCtx.resume();
 
-  started = true;
+    started=true;
 
-  segmentIndex = 0;
-  progress = 0;
-  glow = 0;
+    segmentIndex=0;
+    progress=0;
+
+    finalGlow=false;
 });
 
 function lerp(a,b,t){
-  return a + (b-a)*t;
+
+    return a+(b-a)*t;
+
 }
 
 function draw(){
 
-  requestAnimationFrame(draw);
+    requestAnimationFrame(draw);
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  if(!started){
-
-    ctx.fillStyle="white";
-    ctx.font="24px sans-serif";
-    ctx.textAlign="center";
-    ctx.fillText("Tap to Start",cx,cy);
-    return;
-  }
-
-  progress += speed;
-
-  if(progress >= 1){
-
-    progress = 0;
-
-    segmentIndex++;
-
-    if(segmentIndex > 0 &&
-       segmentIndex <= melody.length){
-
-      playGlockenspiel(
-        melody[segmentIndex-1]
-      );
-    }
-
-    if(segmentIndex >= segments.length){
-
-      glow = 1;
-      segmentIndex = 0;
-    }
-  }
-
-  const hueBase =
-    (performance.now()*0.02 + 200) % 360;
-
-  // 発光
-  if(glow > 0.01){
-
-    const g =
-      ctx.createRadialGradient(
-        cx,cy,20,
-        cx,cy,320
-      );
-
-    g.addColorStop(
-      0,
-      `rgba(255,255,255,${0.4*glow})`
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
     );
 
-    g.addColorStop(
-      1,
-      "rgba(255,255,255,0)"
-    );
+    if(!started){
 
-    ctx.fillStyle = g;
+        ctx.fillStyle="white";
+        ctx.font="24px sans-serif";
+        ctx.textAlign="center";
+        ctx.fillText(
+            "Tap to Start",
+            cx,
+            cy
+        );
 
-    ctx.beginPath();
-    ctx.arc(cx,cy,320,0,Math.PI*2);
-    ctx.fill();
+        return;
+    }
 
-    glow *= 0.98;
-  }
+    if(finalGlow){
 
-  ctx.lineWidth = 2.5;
+        if(performance.now()-glowTime>5000){
 
-  for(let i=0;i<segmentIndex;i++){
+            segmentIndex=0;
+            progress=0;
 
-    const [a,b] = segments[i];
+            finalGlow=false;
+        }
+    }
+    else{
 
-    const hue =
-      (hueBase + i*15)%360;
+        progress+=speed;
 
-    ctx.strokeStyle =
-      `hsla(${hue},85%,70%,0.9)`;
+        if(progress>=1){
 
-    ctx.beginPath();
-    ctx.moveTo(a.x,a.y);
-    ctx.lineTo(b.x,b.y);
-    ctx.stroke();
-  }
+            progress=0;
 
-  if(segmentIndex < segments.length){
+            segmentIndex++;
 
-    const [a,b] =
-      segments[segmentIndex];
+            if(
+                segmentIndex>0 &&
+                segmentIndex<=melody.length
+            ){
 
-    const x =
-      lerp(a.x,b.x,progress);
+                const note=
+                melody[segmentIndex-1];
 
-    const y =
-      lerp(a.y,b.y,progress);
+                playBell(
+                    note.freq,
+                    note.final
+                );
 
-    const hue =
-      (hueBase + segmentIndex*15)%360;
+            }
 
-    ctx.strokeStyle =
-      `hsla(${hue},85%,70%,0.9)`;
+            if(
+                segmentIndex>=segments.length
+            ){
 
-    ctx.beginPath();
-    ctx.moveTo(a.x,a.y);
-    ctx.lineTo(x,y);
-    ctx.stroke();
+                finalGlow=true;
+                glowTime=performance.now();
+            }
 
-    ctx.shadowColor="white";
-    ctx.shadowBlur=20;
+        }
 
-    ctx.fillStyle="white";
-    ctx.beginPath();
-    ctx.arc(x,y,4,0,Math.PI*2);
-    ctx.fill();
-  }
+    }
+
+    const hueBase=
+    (performance.now()*0.02+200)%360;
+
+    for(
+        let i=0;
+        i<Math.min(
+            segmentIndex,
+            segments.length
+        );
+        i++
+    ){
+
+        const [a,b]=segments[i];
+
+        const hue=
+        (hueBase+i*15)%360;
+
+        ctx.lineWidth=2.6;
+
+        if(finalGlow){
+
+            ctx.strokeStyle=
+            "rgba(255,255,255,0.95)";
+
+            ctx.shadowColor=
+            "white";
+
+            ctx.shadowBlur=18;
+        }
+        else{
+
+            ctx.strokeStyle=
+            `hsla(${hue},
+            85%,
+            70%,
+            .9)`;
+
+            ctx.shadowBlur=0;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x,b.y);
+        ctx.stroke();
+    }
+
+    if(
+        !finalGlow &&
+        segmentIndex<segments.length
+    ){
+
+        const [a,b]=
+        segments[segmentIndex];
+
+        const x=
+        lerp(a.x,b.x,progress);
+
+        const y=
+        lerp(a.y,b.y,progress);
+
+        const hue=
+        (hueBase+
+        segmentIndex*15)%360;
+
+        ctx.strokeStyle=
+        `hsla(${hue},
+        85%,
+        70%,
+        .9)`;
+
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y);
+        ctx.lineTo(x,y);
+        ctx.stroke();
+
+        ctx.shadowColor="white";
+        ctx.shadowBlur=20;
+
+        ctx.fillStyle="white";
+
+        ctx.beginPath();
+        ctx.arc(
+            x,
+            y,
+            4,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+    }
+
+    if(finalGlow){
+
+        const g=
+        ctx.createRadialGradient(
+            cx,cy,20,
+            cx,cy,300
+        );
+
+        g.addColorStop(
+            0,
+            "rgba(255,255,255,0.25)"
+        );
+
+        g.addColorStop(
+            1,
+            "rgba(255,255,255,0)"
+        );
+
+        ctx.fillStyle=g;
+
+        ctx.beginPath();
+        ctx.arc(
+            cx,
+            cy,
+            300,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+    }
 
 }
 

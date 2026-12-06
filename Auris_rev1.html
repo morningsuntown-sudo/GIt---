@@ -124,7 +124,7 @@
       const b = document.createElement('button');
       b.className = 'bar'; b.style.height = n.h;
       b.dataset.id = n.id; b.dataset.f = n.f;
-      b.innerHTML = `<span class="pin"></span><span class="pin"></span>`;
+      b.innerHTML = `<span class="pin"></span><div><span class="pitch">${n.id}</span></div><span class="pin"></span>`;
       barsEl.appendChild(b);
     });
   }

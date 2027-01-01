@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ぴょんぴょん Python | 30もん チャレンジ！</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #FAF9F6;
+      color: #2D3748;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .code-font {
+      font-family: 'JetBrains Mono', 'M PLUS Rounded 1c', monospace;
+    }
+
+    /* 動的フォントスケール */
+    .ts-xs { font-size: calc(0.75rem * var(--scale)); line-height: 1.45; }
+    .ts-sm { font-size: calc(0.88rem * var(--scale)); line-height: 1.55; }
+    .ts-base { font-size: calc(1rem * var(--scale)); line-height: 1.65; }
+    .ts-lg { font-size: calc(1.18rem * var(--scale)); line-height: 1.45; }
+    .ts-xl { font-size: calc(1.38rem * var(--scale)); line-height: 1.38; }
+    .ts-code { font-size: calc(1.08rem * var(--scale)); line-height: 1.85; }
+
+    /* カード */
+    .soft-card {
+      background: #FFFFFF;
+      border-radius: 1.5rem;
+      box-shadow: 0 4px 24px rgba(30, 41, 59, 0.05), 0 1px 3px rgba(30, 41, 59, 0.04);
+      border: 1.5px solid #EEF2F6;
+    }
+
+    /* 図解トークン */
+    .tok {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0.2rem 0.18rem;
+      vertical-align: top;
+    }
+    .tok-label {
+      font-size: calc(0.68rem * var(--scale));
+      font-weight: 800;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      margin-bottom: 0.22rem;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .tok-code {
+      font-family: 'JetBrains Mono', 'M PLUS Rounded 1c', monospace;
+      font-size: calc(1rem * var(--scale));
+      font-weight: 700;
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.65rem;
+      border: 2px solid transparent;
+      white-space: pre;
+    }
+
+    /* トークンカラー */
+    .t-red .tok-label { background: #FEE2E2; color: #B91C1C; }
+    .t-red .tok-code  { background: #FEF2F2; color: #DC2626; border-color: #FCA5A5; }
+
+    .t-blue .tok-label { background: #E0F2FE; color: #0369A1; }
+    .t-blue .tok-code  { background: #F0F9FF; color: #0284C7; border-color: #7DD3FC; }
+
+    .t-orange .tok-label { background: #FFEDD5; color: #C2410C; }
+    .t-orange .tok-code  { background: #FFF7ED; color: #EA580C; border-color: #FDBA74; }
+
+    .t-purple .tok-label { background: #F3E8FF; color: #7E22CE; }
+    .t-purple .tok-code  { background: #FAF5FF; color: #9333EA; border-color: #D8B4FE; border-style: dashed; }
+
+    .t-green .tok-label { background: #DCFCE7; color: #15803D; }
+    .t-green .tok-code  { background: #F0FDF4; color: #16A34A; border-color: #86EFAC; }
+
+    .t-gray .tok-label { background: #F1F5F9; color: #475569; }
+    .t-gray .tok-code  { background: #F8FAFC; color: #334155; border-color: #CBD5E1; }
+
+    /* エディタ */
+    .editor-wrap {
+      display: flex;
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+    .editor-wrap:focus-within {
+      border-color: #60A5FA;
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.18);
+      background: #FFFFFF;
+    }
+    .line-gutter {
+      background: #F1F5F9;
+      color: #94A3B8;
+      padding: 1rem 0.7rem;
+      text-align: right;
+      user-select: none;
+      min-width: 2.6rem;
+      border-right: 1.5px solid #E2E8F0;
+    }
+    .code-area {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 1rem 1.1rem;
+      outline: none;
+      resize: vertical;
+      min-height: 9.5rem;
+      color: #1E293B;
+      width: 100%;
+    }
+
+    /* 紙吹雪 */
+    @keyframes confettiFall {
+      0% { transform: translateY(-15vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti {
+      position: fixed;
+      top: 0;
+      z-index: 999;
+      pointer-events: none;
+      animation: confettiFall 2.8s ease-out forwards;
+    }
+
+    /* ポップ & バウンス */
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-mascot {
+      animation: gentleFloat 2.8s ease-in-out infinite;
+    }
+
+    /* スクロールバー */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- 紙吹雪コンテナ -->
+  <div id="confetti-layer"></div>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-4xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- マスコット＆タイトル -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-100 to-sky-100 border border-emerald-200/70 flex items-center justify-center shrink-0 float-mascot" id="header-mascot">
+          <!-- JSでSVGマスコットを挿入 -->
+        </div>
+        <div>
+          <h1 class="font-black text-slate-800 tracking-tight leading-none ts-lg">
+            ぴょんぴょん <span class="text-blue-500">Python</span>
+          </h1>
+          <p class="text-[11px] font-bold text-slate-400 mt-0.5">
+            全30もん ・ しょうがくせいの プログラミング
+          </p>
+        </div>
+      </div>
+
+      <!-- 右コントロール：文字サイズ ＆ もんだい一覧 -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-2xl">
+          <span class="text-[11px] font-bold text-slate-500 pl-2 pr-1">もじ</span>
+          <button data-scale="0.88" class="scale-btn px-2.5 py-1 rounded-xl text-xs font-extrabold transition text-slate-500">小</button>
+          <button data-scale="1" class="scale-btn px-2.5 py-1 rounded-xl text-xs font-extrabold transition bg-white text-blue-600 shadow-sm">中</button>
+          <button data-scale="1.18" class="scale-btn px-2.5 py-1 rounded-xl text-xs font-extrabold transition text-slate-500">大</button>
+        </div>
+
+        <button id="open-map-btn" class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold text-xs flex items-center gap-1.5 transition active:scale-95">
+          <span>🗺️</span>
+          <span>もんだい一覧</span>
+          <span id="header-progress-pill" class="px-2 py-0.5 rounded-full bg-white text-amber-600 text-[11px] font-black">0/30</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 進捗バー -->
+    <div class="max-w-4xl mx-auto px-4 pb-2">
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- ステージバナー -->
+    <section id="stage-banner" class="rounded-3xl p-4 sm:p-5 border-2 flex items-center gap-4 transition-colors">
+      <div id="stage-illustration" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-2xl bg-white/80 flex items-center justify-center shadow-sm"></div>
+      <div class="min-w-0 flex-1">
+        <div id="stage-pill" class="inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[11px] mb-1"></div>
+        <h2 id="stage-name" class="font-black ts-lg text-slate-800 truncate"></h2>
+        <p id="stage-sub" class="ts-xs font-bold text-slate-600 mt-0.5"></p>
+      </div>
+      <div id="cleared-badge" class="hidden sm:flex flex-col items-center justify-center bg-white/90 border border-emerald-200 rounded-2xl px-3 py-2 shrink-0">
+        <span class="text-xl leading-none">💮</span>
+        <span class="text-[10px] font-black text-emerald-600 mt-1">クリア!</span>
+      </div>
+    </section>
+
+    <!-- 問題 & ずかい解説カード -->
+    <section class="soft-card p-5 sm:p-6 space-y-4">
+      <div class="flex items-start gap-3.5">
+        <div id="lesson-icon" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0"></div>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="lesson-num" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 font-black ts-xs">Q1</span>
+            <span id="mobile-cleared-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-black ts-xs">💮 クリアずみ</span>
+          </div>
+          <h3 id="lesson-title" class="font-black text-slate-800 ts-xl"></h3>
+          <p id="lesson-prompt" class="text-slate-600 ts-base font-medium mt-1.5"></p>
+        </div>
+      </div>
+
+      <!-- ぴょんちゃんのひとこと -->
+      <div class="flex items-start gap-2.5 bg-sky-50/70 border border-sky-100 rounded-2xl p-3.5">
+        <div id="tip-mascot" class="w-9 h-9 shrink-0 mt-0.5"></div>
+        <p id="lesson-tip" class="ts-sm font-bold text-sky-900 leading-relaxed"></p>
+      </div>
+
+      <!-- ヒントずかい切り替え -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <button id="toggle-diagram-btn" class="px-4 py-2 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-extrabold ts-sm flex items-center gap-1.5 transition active:scale-95">
+            <span id="toggle-diagram-icon">👀</span>
+            <span id="toggle-diagram-text">ヒントずかいを かくす</span>
+          </button>
+          <span class="ts-xs font-bold text-slate-400">
+            赤：かえない / 青：はこ / 橙：すうじ・じょうけん / 紫：4つさげる / 緑：だすこと
+          </span>
+        </div>
+
+        <div id="diagram-panel" class="bg-[#FAF9F6] border-2 border-slate-100 rounded-3xl p-4 sm:p-5 overflow-x-auto">
+          <div id="diagram-rows" class="space-y-3 min-w-max"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- コード入力カード（Gemini風） -->
+    <section class="soft-card p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">✏️</span>
+          <h3 class="font-black text-slate-800 ts-lg">じぶんで かいてみよう！</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="fill-example-btn" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold ts-xs transition active:scale-95">
+            📋 おてほんを いれる
+          </button>
+          <button id="clear-code-btn" class="px-3.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold ts-xs transition active:scale-95">
+            🧹 けす
+          </button>
+        </div>
+      </div>
+
+      <!-- おたすけボタン -->
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-insert='print("")' class="sym-btn px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-extrabold ts-xs transition active:scale-95">print("")</button>
+        <button type="button" data-insert='"' class="sym-btn px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-extrabold ts-xs transition active:scale-95">"</button>
+        <button type="button" data-insert="()" class="sym-btn px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-extrabold ts-xs transition active:scale-95">( )</button>
+        <button type="button" data-insert=":" class="sym-btn px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold ts-xs transition active:scale-95">: コロン</button>
+        <button type="button" data-insert="=" class="sym-btn px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-extrabold ts-xs transition active:scale-95">=</button>
+        <button type="button" data-insert="+" class="sym-btn px-3 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-extrabold ts-xs transition active:scale-95">+</button>
+        <button type="button" data-insert="[]" class="sym-btn px-3 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-extrabold ts-xs transition active:scale-95">[ ]</button>
+        <button type="button" data-insert="    " class="sym-btn px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-extrabold ts-xs transition active:scale-95">␣␣␣␣ 4つ</button>
+        <button type="button" data-insert="for i in range(3):" class="sym-btn px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold ts-xs transition active:scale-95">for i in range(3):</button>
+        <button type="button" data-insert="if " class="sym-btn px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold ts-xs transition active:scale-95">if</button>
+        <button type="button" data-insert="else:" class="sym-btn px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold ts-xs transition active:scale-95">else:</button>
+      </div>
+
+      <!-- エディタ本体（行番号つき） -->
+      <div class="editor-wrap">
+        <div id="line-numbers" class="line-gutter code-font ts-code">1</div>
+        <textarea
+          id="code-editor"
+          class="code-area code-font ts-code"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          placeholder="ここに Python のコードを かいてね！"
+        ></textarea>
+      </div>
+
+      <!-- 実行ボタン -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button id="prev-btn" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold ts-sm transition active:scale-95 disabled:opacity-40">
+          ← まえのもんだい
+        </button>
+
+        <button id="run-btn" class="px-8 py-3.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white font-black ts-base shadow-lg shadow-blue-200/80 transition active:scale-95 flex items-center gap-2">
+          <span>▶</span>
+          <span>うごかしてみる（Run）</span>
+        </button>
+
+        <button id="next-btn" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold ts-sm transition active:scale-95 disabled:opacity-40">
+          つぎのもんだい →
+        </button>
+      </div>
+    </section>
+
+    <!-- 実行結果 & こたえあわせカード -->
+    <section id="result-card" class="hidden soft-card p-5 sm:p-6 space-y-4 animate-pop">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">🖥️</span>
+        <h3 class="font-black text-slate-800 ts-lg">けっか（がめんに でたよ）</h3>
+      </div>
+
+      <div id="output-area" class="rounded-2xl p-4 sm:p-5 border-2 code-font ts-code whitespace-pre-wrap min-h-[4rem]"></div>
+
+      <div id="feedback-area" class="rounded-3xl p-5 border-2 flex flex-col sm:flex-row items-center gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- 30もん 一覧モーダル -->
+  <div id="map-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-black text-slate-800 ts-lg">🗺️ もんだい いちらん（全30もん）</h2>
+          <p class="text-xs font-bold text-slate-500 mt-0.5" id="modal-progress-text">クリア: 0 / 30 もん</p>
+        </div>
+        <button id="close-map-btn" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center">✕</button>
+      </div>
+      <div id="map-content" class="p-5 overflow-y-auto space-y-5"></div>
+      <div class="px-5 py-3 border-t border-slate-100 flex justify-between items-center bg-slate-50">
+        <button id="reset-progress-btn" class="text-xs font-bold text-rose-500 hover:text-rose-700">きろくを けす</button>
+        <button id="close-map-btn-2" class="px-5 py-2 rounded-full bg-blue-500 text-white font-extrabold text-sm">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================================
+    // カスタム SVG イラスト集
+    // =====================================================================
+    const SVGs = {
+      mascot: (mood = 'happy') => `
+        <svg viewBox="0 0 64 64" class="w-full h-full">
+          <!-- うさぎの耳 -->
+          <ellipse cx="22" cy="15" rx="6" ry="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" transform="rotate(-12 22 15)"/>
+          <ellipse cx="22" cy="15" rx="3" ry="7.5" fill="#FBCFE8" transform="rotate(-12 22 15)"/>
+          <ellipse cx="42" cy="15" rx="6" ry="12" fill="#FFFFFF" stroke="#475569" stroke-width="2.5" transform="rotate(12 42 15)"/>
+          <ellipse cx="42" cy="15" rx="3" ry="7.5" fill="#FBCFE8" transform="rotate(12 42 15)"/>
+          <!-- 顔 -->
+          <circle cx="32" cy="37" r="20" fill="#FFFFFF" stroke="#475569" stroke-width="2.5"/>
+          <!-- ほっぺ -->
+          <ellipse cx="20" cy="40" rx="4.5" ry="2.8" fill="#FBCFE8" opacity="0.8"/>
+          <ellipse cx="44" cy="40" rx="4.5" ry="2.8" fill="#FBCFE8" opacity="0.8"/>
+          <!-- 目 -->
+          ${mood === 'cheer'
+            ? `<path d="M21 34 Q24 30 27 34" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round"/>
+               <path d="M37 34 Q40 30 43 34" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round"/>`
+            : `<circle cx="24" cy="34" r="3" fill="#334155"/>
+               <circle cx="40" cy="34" r="3" fill="#334155"/>
+               <circle cx="25" cy="33" r="1" fill="#FFF"/>
+               <circle cx="41" cy="33" r="1" fill="#FFF"/>`
+          }
+          <!-- 口 -->
+          ${mood === 'cheer'
+            ? `<path d="M26 42 Q32 49 38 42 Z" fill="#FB7185" stroke="#475569" stroke-width="2" stroke-linejoin="round"/>`
+            : `<path d="M28 42 Q32 46 36 42" fill="none" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>`
+          }
+        </svg>`,
+
+      hanamaru: () => `
+        <svg viewBox="0 0 80 80" class="w-16 h-16 shrink-0">
+          <g fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M40 12 C48 4, 62 12, 56 24 C68 24, 72 40, 60 46 C66 58, 52 68, 42 58 C34 70, 18 64, 22 50 C10 48, 10 30, 22 26 C18 14, 32 6, 40 12 Z"/>
+            <circle cx="40" cy="38" r="15" stroke-width="3.5"/>
+            <path d="M35 33 C39 30, 44 33, 44 38 C44 43, 38 46, 34 42 C30 39, 32 34, 37 35" stroke-width="3"/>
+          </g>
+        </svg>`,
+
+      stage1: () => `
+        <svg viewBox="0 0 64 64" class="w-12 h-12">
+          <rect x="8" y="12" width="38" height="28" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="3"/>
+          <path d="M18 40 L14 50 L28 40" fill="#DBEAFE" stroke="#3B82F6" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="20" cy="26" r="2.8" fill="#2563EB"/>
+          <circle cx="27" cy="26" r="2.8" fill="#2563EB"/>
+          <circle cx="34" cy="26" r="2.8" fill="#2563EB"/>
+          <path d="M48 16 L50 22 L56 24 L50 26 L48 32 L46 26 L40 24 L46 22 Z" fill="#FBBF24"/>
+        </svg>`,
+
+      stage2: () => `
+        <svg viewBox="0 0 64 64" class="w-12 h-12">
+          <rect x="12" y="20" width="40" height="32" rx="8" fill="#FFEDD5" stroke="#F97316" stroke-width="3"/>
+          <path d="M12 30 H52" stroke="#F97316" stroke-width="3"/>
+          <rect x="24" y="10" width="16" height="14" rx="4" fill="#FED7AA" stroke="#EA580C" stroke-width="3"/>
+          <text x="32" y="45" text-anchor="middle" font-size="14" font-weight="900" fill="#C2410C">1+2</text>
+        </svg>`,
+
+      stage3: () => `
+        <svg viewBox="0 0 64 64" class="w-12 h-12">
+          <path d="M48 24 A18 18 0 1 0 50 38" fill="none" stroke="#10B981" stroke-width="4.5" stroke-linecap="round"/>
+          <polygon points="50,16 56,28 42,27" fill="#10B981"/>
+          <circle cx="32" cy="32" r="7" fill="#A7F3D0" stroke="#059669" stroke-width="2.5"/>
+        </svg>`,
+
+      stage4: () => `
+        <svg viewBox="0 0 64 64" class="w-12 h-12">
+          <path d="M32 52 V32 L16 18" fill="none" stroke="#8B5CF6" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M32 32 L48 18" fill="none" stroke="#EC4899" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="16" cy="18" r="6" fill="#DDD6FE" stroke="#7C3AED" stroke-width="2.5"/>
+          <circle cx="48" cy="18" r="6" fill="#FBCFE8" stroke="#DB2777" stroke-width="2.5"/>
+          <path d="M32 6 L34 11 L39 11 L35 14 L36.5 19 L32 16 L27.5 19 L29 14 L25 11 L30 11 Z" fill="#FBBF24"/>
+        </svg>`
+    };
+
+    const icons = {
+      hello: '👋', name: '📛', food: '🍰', lines: '📝', mathText: '🔢',
+      star: '⭐', hundred: '💯', glue: '🧩', apple: '🍎', candy: '🍬',
+      multi: '✖️', div: '🍕', box: '📦', addBox: '🧺', cheer: '📣',
+      loop: '🔁', yay: '🎉', count: '1️⃣', fruit: '🍊', ramen: '🍜',
+      clap: '👏', animal: '🐶', twoLines: '✨', lucky: '🎯', pass: '🏫',
+      sun: '☀️', fork: '🔀', pick: '🎁', night: '🌙', trophy: '🏆'
+    };
+
+    // =====================================================================
+    // ステージ情報
+    // =====================================================================
+    const stages = [
+      { id: 1, name: 'ステージ1：もじを だしてみよう', sub: 'print（プリント）の れんしゅう', pill: 'bg-blue-100 text-blue-700', banner: 'bg-blue-50/80 border-blue-200', svg: SVGs.stage1 },
+      { id: 2, name: 'ステージ2：けいさんと はこ', sub: 'たしざん・ひきざん・へんすう', pill: 'bg-orange-100 text-orange-700', banner: 'bg-orange-50/80 border-orange-200', svg: SVGs.stage2 },
+      { id: 3, name: 'ステージ3：くりかえしてみよう', sub: 'for（フォー）ループと リスト', pill: 'bg-emerald-100 text-emerald-700', banner: 'bg-emerald-50/80 border-emerald-200', svg: SVGs.stage3 },
+      { id: 4, name: 'ステージ4：もし〜なら', sub: 'if（イフ）ぶん ＆ おたのしみ', pill: 'bg-purple-100 text-purple-700', banner: 'bg-purple-50/80 border-purple-200', svg: SVGs.stage4 }
+    ];
+
+    // ずかいトークン生成ヘルパー
+    const t = (color, label, code) => ({ color, label, code });
+
+    // =====================================================================
+    // 全30問カリキュラム
+    // =====================================================================
+    const lessons = [
+      // -------- ステージ1 (Q1〜Q8) --------
+      {
+        id: 1, stage: 1, icon: icons.hello,
+        title: '「こんにちは」と だそう',
+        prompt: 'がめんに「こんにちは」と だしてみよう！',
+        tip: 'もじを だすときは print(" ") を つかうよ。だしたい もじを " "（ちょんちょん）で かこんでね！',
+        diagram: [[t('red', 'がめんにだす', 'print('), t('green', 'だしたいもじ', '"こんにちは"'), t('red', 'とじる', ')')]],
+        starter: '',
+        answer: 'print("こんにちは")',
+        check: { type: 'exact', expected: ['こんにちは'] }
+      },
+      {
+        id: 2, stage: 1, icon: icons.name,
+        title: 'じぶんの なまえを だそう',
+        prompt: 'print(" ") の なかに、じぶんの なまえ（か ニックネーム）を いれて だしてみよう！',
+        tip: 'もじの ところは すきな なまえに かえて OK だよ！',
+        diagram: [[t('red', 'かえない！', 'print('), t('blue', 'すきになまえ', '"ぴょんちゃん"'), t('red', 'かえない！', ')')]],
+        starter: '',
+        answer: 'print("ぴょんちゃん")',
+        check: { type: 'anyNonEmpty', minLines: 1 }
+      },
+      {
+        id: 3, stage: 1, icon: icons.food,
+        title: 'すきな たべものを だそう',
+        prompt: 'きみの すきな たべものを print(" ") で だしてみよう！',
+        tip: '"りんご" でも "カレー" でも、なにを かいても せいかい だよ！',
+        diagram: [[t('red', 'かえない！', 'print('), t('blue', 'すきなたべもの', '"プリン"'), t('red', 'かえない！', ')')]],
+        starter: '',
+        answer: 'print("プリン")',
+        check: { type: 'anyNonEmpty', minLines: 1 }
+      },
+      {
+        id: 4, stage: 1, icon: icons.lines,
+        title: '2ぎょう つづけて だそう',
+        prompt: '1ぎょうめに「おはよう」、2ぎょうめに「げんき？」と だしてみよう！',
+        tip: 'print() を 2ぎょうに わけて かくと、2かい じゅんばんに でるよ！',
+        diagram: [
+          [t('red', '1ぎょうめ', 'print('), t('green', 'もじ1', '"おはよう"'), t('red', ')', ')')],
+          [t('red', '2ぎょうめ', 'print('), t('green', 'もじ2', '"げんき？"'), t('red', ')', ')')]
+        ],
+        starter: '',
+        answer: 'print("おはよう")\nprint("げんき？")',
+        check: { type: 'exact', expected: ['おはよう', 'げんき？'] }
+      },
+      {
+        id: 5, stage: 1, icon: icons.mathText,
+        title: '「1+1は2」と もじで だそう',
+        prompt: '「1+1は2」と そのまま もじで だしてみよう！',
+        tip: '" "（ちょんちょん）で かこむと、すうじも そのまま もじに なるよ！',
+        diagram: [[t('red', 'かえない！', 'print('), t('green', 'そのままもじ', '"1+1は2"'), t('red', 'かえない！', ')')]],
+        starter: '',
+        answer: 'print("1+1は2")',
+        check: { type: 'exact', expected: ['1+1は2'] }
+      },
+      {
+        id: 6, stage: 1, icon: icons.star,
+        title: 'ほしマーク「★★★」を だそう',
+        prompt: 'がめんに「★★★」と だしてみよう！',
+        tip: 'きごうや ほしマークも " " で かこめば だせるよ！',
+        diagram: [[t('red', 'かえない！', 'print('), t('green', 'ほし3つ', '"★★★"'), t('red', 'かえない！', ')')]],
+        starter: '',
+        answer: 'print("★★★")',
+        check: { type: 'exact', expected: ['★★★'] }
+      },
+      {
+        id: 7, stage: 1, icon: icons.hundred,
+        title: 'すうじを そのまま だそう',
+        prompt: '「"」を つけずに、すうじの 100 を だしてみよう！',
+        tip: 'すうじは " "（ちょんちょん）が なくても だせるんだよ！',
+        diagram: [[t('red', 'かえない！', 'print('), t('orange', 'すうじ', '100'), t('red', 'かえない！', ')')]],
+        starter: '',
+        answer: 'print(100)',
+        check: { type: 'exact', expected: ['100'] }
+      },
+      {
+        id: 8, stage: 1, icon: icons.glue,
+        title: '2つを くっつけて だそう',
+        prompt: '"あい" と "うえお" を + で くっつけて「あいうえお」と だそう！',
+        tip: 'もじと もじを +（たす）で つなぐと、1つに くっつくよ！',
+        diagram: [[t('red', 'print(', 'print('), t('green', 'まえ', '"あい"'), t('orange', 'くっつける', '+'), t('green', 'うしろ', '"うえお"'), t('red', ')', ')')]],
+        starter: '',
+        answer: 'print("あい" + "うえお")',
+        check: { type: 'exact', expected: ['あいうえお'] }
+      },
+
+      // -------- ステージ2 (Q9〜Q15) --------
+      {
+        id: 9, stage: 2, icon: icons.apple,
+        title: 'りんごの けいさん（3 + 5）',
+        prompt: 'りんごが 3こ と 5こ。print(3 + 5) で こたえを だしてみよう！',
+        tip: 'かっこ の なかに けいさんを かくと、コンピューターが こたえを だしてくれるよ！',
+        diagram: [[t('red', 'がめんにだす', 'print('), t('orange', 'たしざん', '3 + 5'), t('red', 'とじる', ')')]],
+        starter: '',
+        answer: 'print(3 + 5)',
+        check: { type: 'exact', expected: ['8'] }
+      },
+      {
+        id: 10, stage: 2, icon: icons.candy,
+        title: 'おかしを ひきざん（10 - 4）',
+        prompt: 'おかしが 10こ あったよ。4こ たべたら いくつ？ print(10 - 4) を かこう！',
+        tip: 'ひきざんは -（マイナス）を つかうよ！',
+        diagram: [[t('red', 'がめんにだす', 'print('), t('orange', 'ひきざん', '10 - 4'), t('red', 'とじる', ')')]],
+        starter: '',
+        answer: 'print(10 - 4)',
+        check: { type: 'exact', expected: ['6'] }
+      },
+      {
+        id: 11, stage: 2, icon: icons.multi,
+        title: 'かけざん チャレンジ（3 * 4）',
+        prompt: 'Python では かけざんは *（ほし）だよ！ print(3 * 4) を かこう！',
+        tip: '「×」の かわりに 半角の「*」を つかうのが ルールだよ！',
+        diagram: [[t('red', 'がめんにだす', 'print('), t('orange', 'かけざん', '3 * 4'), t('red', 'とじる', ')')]],
+        starter: '',
+        answer: 'print(3 * 4)',
+        check: { type: 'exact', expected: ['12'] }
+      },
+      {
+        id: 12, stage: 2, icon: icons.div,
+        title: 'わりざん チャレンジ（12 // 3）',
+        prompt: '12こを 3にんで わけよう！ print(12 // 3) で ぴったり いくつ？',
+        tip: 'わりざんは /（スラッシュ）だよ！ // を 2つつかうと せいすうの「4」が でるよ。',
+        diagram: [[t('red', 'がめんにだす', 'print('), t('orange', 'わりざん', '12 // 3'), t('red', 'とじる', ')')]],
+        starter: '',
+        answer: 'print(12 // 3)',
+        check: { type: 'oneOf', expected: [['4'], ['4.0']] }
+      },
+      {
+        id: 13, stage: 2, icon: icons.box,
+        title: 'はこに いれて だそう',
+        prompt: 'name という はこに "ぴょん" を いれて、print(name) で だしてみよう！',
+        tip: '2ぎょうめの print(name) には " " を つけないのが ポイント！ はこの なかみを よびだすよ。',
+        diagram: [
+          [t('blue', 'はこ', 'name'), t('red', 'いれる', '='), t('green', 'なかみ', '"ぴょん"')],
+          [t('red', 'だす', 'print('), t('blue', 'はこをよぶ', 'name'), t('red', ')', ')')]
+        ],
+        starter: '',
+        answer: 'name = "ぴょん"\nprint(name)',
+        check: { type: 'exact', expected: ['ぴょん'] }
+      },
+      {
+        id: 14, stage: 2, icon: icons.addBox,
+        title: 'はこの すうじを たしざん',
+        prompt: 'a = 2、b = 3 を いれて、print(a + b) で こたえの 5 を だそう！',
+        tip: 'すうじの はこ どうしも + で たしざん できるよ！',
+        diagram: [
+          [t('blue', 'はこa', 'a'), t('red', '=', '='), t('orange', 'すうじ', '2')],
+          [t('blue', 'はこb', 'b'), t('red', '=', '='), t('orange', 'すうじ', '3')],
+          [t('red', 'print(', 'print('), t('blue', 'たしざん', 'a + b'), t('red', ')', ')')]
+        ],
+        starter: '',
+        answer: 'a = 2\nb = 3\nprint(a + b)',
+        check: { type: 'exact', expected: ['5'] }
+      },
+      {
+        id: 15, stage: 2, icon: icons.cheer,
+        title: 'なまえと ことばを くっつけよう',
+        prompt: 'name = "たろう" にして、print(name + "こんにちは") を かこう！',
+        tip: 'はこの なかみと、うしろの もじを + で くっつけるよ！',
+        diagram: [
+          [t('blue', 'はこ', 'name'), t('red', '=', '='), t('green', 'なまえ', '"たろう"')],
+          [t('red', 'print(', 'print('), t('blue', 'はこ', 'name'), t('orange', 'くっつける', '+'), t('green', 'ことば', '"こんにちは"'), t('red', ')', ')')]
+        ],
+        starter: '',
+        answer: 'name = "たろう"\nprint(name + "こんにちは")',
+        check: { type: 'exact', expected: ['たろうこんにちは'] }
+      },
+
+      // -------- ステージ3 (Q16〜Q23) --------
+      {
+        id: 16, stage: 3, icon: icons.loop,
+        title: '「こんにちは」を 3かい だそう',
+        prompt: 'for i in range(3): を つかって、「こんにちは」を 3かい だそう！',
+        tip: '1ぎょうめの さいごに :（コロン）。2ぎょうめは はんかくスペースを 4つ さげてね！',
+        diagram: [
+          [t('red', 'かえない枠', 'for'), t('blue', 'かりのはこ', 'i'), t('red', 'かえない枠', 'in range('), t('orange', 'かいすう', '3'), t('red', 'コロン!', '):')],
+          [t('purple', '4つさげる', '    '), t('green', 'やりたいこと', 'print("こんにちは")')]
+        ],
+        starter: '',
+        answer: 'for i in range(3):\n    print("こんにちは")',
+        check: { type: 'exact', expected: ['こんにちは', 'こんにちは', 'こんにちは'] }
+      },
+      {
+        id: 17, stage: 3, icon: icons.yay,
+        title: '「わーい」を 5かい だそう',
+        prompt: 'range(5) を つかって、「わーい」を 5かい だしてみよう！',
+        tip: 'かいすうの ところを 5 に すると 5かい くりかえすよ！',
+        diagram: [
+          [t('red', 'かえない枠', 'for'), t('blue', 'はこ', 'i'), t('red', 'in range(', 'in range('), t('orange', '5かい!', '5'), t('red', '):', '):')],
+          [t('purple', '4つさげる', '    '), t('green', 'やりたいこと', 'print("わーい")')]
+        ],
+        starter: '',
+        answer: 'for i in range(5):\n    print("わーい")',
+        check: { type: 'exact', expected: ['わーい', 'わーい', 'わーい', 'わーい', 'わーい'] }
+      },
+      {
+        id: 18, stage: 3, icon: icons.count,
+        title: '0から 2まで かぞえよう',
+        prompt: 'print(i) で、i の なかの すうじを 3かい だしてみよう！',
+        tip: 'Python の range(3) は 0, 1, 2 の 3つを じゅんばんに かぞえるんだよ！',
+        diagram: [
+          [t('red', 'for', 'for'), t('blue', 'かりのはこ', 'i'), t('red', 'in range(', 'in range('), t('orange', '3', '3'), t('red', '):', '):')],
+          [t('purple', '4つさげる', '    '), t('green', 'iをだす', 'print(i)')]
+        ],
+        starter: '',
+        answer: 'for i in range(3):\n    print(i)',
+        check: { type: 'exact', expected: ['0', '1', '2'] }
+      },
+      {
+        id: 19, stage: 3, icon: icons.fruit,
+        title: 'リストの くだものを ぜんぶ だそう',
+        prompt: 'fruits リストの「りんご」「みかん」を じゅんばんに だしてみよう！',
+        tip: 'リストから 1つずつ fruit の はこに いれて だすよ！',
+        diagram: [
+          [t('blue', 'リスト', 'fruits'), t('red', '=', '='), t('orange', 'なかみ', '["りんご", "みかん"]')],
+          [t('red', 'for', 'for'), t('blue', '1つずつ', 'fruit'), t('red', 'in', 'in'), t('blue', 'fruits', 'fruits'), t('red', ':', ':')],
+          [t('purple', '4つさげる', '    '), t('green', 'だす', 'print(fruit)')]
+        ],
+        starter: 'fruits = ["りんご", "みかん"]\n',
+        answer: 'fruits = ["りんご", "みかん"]\nfor fruit in fruits:\n    print(fruit)',
+        check: { type: 'exact', expected: ['りんご', 'みかん'] }
+      },
+      {
+        id: 20, stage: 3, icon: icons.ramen,
+        title: 'たべものに「すき！」をつけよう',
+        prompt: 'foods の それぞれに「すき！」を くっつけて だしてみよう！',
+        tip: 'ラーメンすき！ カレーすき！ プリンスキ！ みたいに でるよ！',
+        diagram: [
+          [t('blue', 'リスト', 'foods'), t('red', '=', '='), t('orange', 'たべもの', '["ラーメン", "カレー", "プリン"]')],
+          [t('red', 'for', 'for'), t('blue', 'food', 'food'), t('red', 'in foods:', 'in foods:')],
+          [t('purple', '4つさげる', '    '), t('green', 'くっつける', 'print(food + "すき！")')]
+        ],
+        starter: 'foods = ["ラーメン", "カレー", "プリン"]\n',
+        answer: 'foods = ["ラーメン", "カレー", "プリン"]\nfor food in foods:\n    print(food + "すき！")',
+        check: { type: 'exact', expected: ['ラーメンすき！', 'カレーすき！', 'プリンスキ！'].map(s => s.replace('スキ', 'すき')) }
+      },
+      {
+        id: 21, stage: 3, icon: icons.clap,
+        title: '10かい はくしゅ「パチ」',
+        prompt: 'range(10) で「パチ」を 10かい だしてみよう！',
+        tip: 'かいすうを 10 に かえるだけで 10かい うごかせるよ！',
+        diagram: [
+          [t('red', 'for i in range(', 'for i in range('), t('orange', '10かい', '10'), t('red', '):', '):')],
+          [t('purple', '4つさげる', '    '), t('green', 'はくしゅ', 'print("パチ")')]
+        ],
+        starter: '',
+        answer: 'for i in range(10):\n    print("パチ")',
+        check: { type: 'exact', expected: Array(10).fill('パチ') }
+      },
+      {
+        id: 22, stage: 3, icon: icons.animal,
+        title: 'どうぶつに「さん」をつけよう',
+        prompt: 'animals = ["いぬ", "ねこ"] に「さん」を つけて だそう！',
+        tip: '「いぬさん」「ねこさん」と でれば だいせいかい！',
+        diagram: [
+          [t('blue', 'リスト', 'animals'), t('red', '=', '='), t('orange', 'どうぶつ', '["いぬ", "ねこ"]')],
+          [t('red', 'for', 'for'), t('blue', 'a', 'a'), t('red', 'in animals:', 'in animals:')],
+          [t('purple', '4つさげる', '    '), t('green', 'だす', 'print(a + "さん")')]
+        ],
+        starter: 'animals = ["いぬ", "ねこ"]\n',
+        answer: 'animals = ["いぬ", "ねこ"]\nfor a in animals:\n    print(a + "さん")',
+        check: { type: 'exact', expected: ['いぬさん', 'ねこさん'] }
+      },
+      {
+        id: 23, stage: 3, icon: icons.twoLines,
+        title: 'くりかえしの なかで 2ぎょう だそう',
+        prompt: '2かい くりかえして、「1」「2」と 2ぎょうずつ だしてみよう！',
+        tip: 'スペース4つを さげた ぎょうを 2つ ならべると、どっちも くりかえすよ！',
+        diagram: [
+          [t('red', 'for i in range(', 'for i in range('), t('orange', '2', '2'), t('red', '):', '):')],
+          [t('purple', '4つ', '    '), t('green', '1つ目', 'print("1")')],
+          [t('purple', '4つ', '    '), t('green', '2つ目', 'print("2")')]
+        ],
+        starter: '',
+        answer: 'for i in range(2):\n    print("1")\n    print("2")',
+        check: { type: 'exact', expected: ['1', '2', '1', '2'] }
+      },
+
+      // -------- ステージ4 (Q24〜Q30) --------
+      {
+        id: 24, stage: 4, icon: icons.lucky,
+        title: 'もし 10いじょう なら「あたり」',
+        prompt: 'num = 10 のとき、もし 10いじょう(>= 10) なら「あたり」と だそう！',
+        tip: 'if の さいごに :（コロン）。したの ぎょうは スペース4つ！',
+        diagram: [
+          [t('blue', 'はこ', 'num'), t('red', '=', '='), t('orange', '10', '10')],
+          [t('red', 'もし', 'if'), t('blue', 'num', 'num'), t('orange', '10いじょう', '>= 10'), t('red', ':', ':')],
+          [t('purple', '4つさげる', '    '), t('green', 'だす', 'print("あたり")')]
+        ],
+        starter: 'num = 10\n',
+        answer: 'num = 10\nif num >= 10:\n    print("あたり")',
+        check: { type: 'exact', expected: ['あたり'] }
+      },
+      {
+        id: 25, stage: 4, icon: icons.pass,
+        title: 'もし 80てんいじょう なら「ごうかく」',
+        prompt: 'score = 85 のとき、80いじょう なら「ごうかく」と だそう！',
+        tip: '「いじょう」は >= を つかうよ！',
+        diagram: [
+          [t('blue', 'てんすう', 'score'), t('red', '=', '='), t('orange', '85', '85')],
+          [t('red', 'if', 'if'), t('blue', 'score', 'score'), t('orange', '>= 80', '>= 80'), t('red', ':', ':')],
+          [t('purple', '4つさげる', '    '), t('green', 'ごうかく', 'print("ごうかく")')]
+        ],
+        starter: 'score = 85\n',
+        answer: 'score = 85\nif score >= 80:\n    print("ごうかく")',
+        check: { type: 'exact', expected: ['ごうかく'] }
+      },
+      {
+        id: 26, stage: 4, icon: icons.sun,
+        title: 'もし はれ なら「おさんぽ」',
+        prompt: 'weather = "はれ" のとき、おなじなら(==)「おさんぽ」と だそう！',
+        tip: '「おなじか しらべる」ときは == を 2つ かくよ！',
+        diagram: [
+          [t('blue', 'てんき', 'weather'), t('red', '=', '='), t('green', 'はれ', '"はれ"')],
+          [t('red', 'if', 'if'), t('blue', 'weather', 'weather'), t('orange', 'おなじ?', '== "はれ"'), t('red', ':', ':')],
+          [t('purple', '4つさげる', '    '), t('green', 'だす', 'print("おさんぽ")')]
+        ],
+        starter: 'weather = "はれ"\n',
+        answer: 'weather = "はれ"\nif weather == "はれ":\n    print("おさんぽ")',
+        check: { type: 'exact', expected: ['おさんぽ'] }
+      },
+      {
+        id: 27, stage: 4, icon: icons.fork,
+        title: 'if と else を つかってみよう',
+        prompt: 'score = 70 のとき、80いじょうなら「ごうかく」、ちがえば「もういちど」と だそう！',
+        tip: 'else:（エルス）は「ちがったとき」の いみだよ！',
+        diagram: [
+          [t('blue', 'score', 'score'), t('red', '=', '='), t('orange', '70', '70')],
+          [t('red', 'もし', 'if'), t('blue', 'score', 'score'), t('orange', '>= 80', '>= 80'), t('red', ':', ':')],
+          [t('purple', '4つ', '    '), t('green', 'あたった', 'print("ごうかく")')],
+          [t('red', 'ちがえば', 'else:')],
+          [t('purple', '4つ', '    '), t('green', 'ちがった', 'print("もういちど")')]
+        ],
+        starter: 'score = 70\n',
+        answer: 'score = 70\nif score >= 80:\n    print("ごうかく")\nelse:\n    print("もういちど")',
+        check: { type: 'exact', expected: ['もういちど'] }
+      },
+      {
+        id: 28, stage: 4, icon: icons.pick,
+        title: 'リストから 1つ えらんで だそう',
+        prompt: 'items = ["ペン", "ノート", "けしごむ"] から 0ばんめの「ペン」を だそう！',
+        tip: 'Python の リストは 0ばんめ から かぞえるよ！ items[0] で 1つめが とれるよ。',
+        diagram: [
+          [t('blue', 'リスト', 'items'), t('red', '=', '='), t('orange', '0, 1, 2', '["ペン", "ノート", "けしごむ"]')],
+          [t('red', 'print(', 'print('), t('blue', 'items', 'items'), t('orange', '0ばんめ', '[0]'), t('red', ')', ')')]
+        ],
+        starter: 'items = ["ペン", "ノート", "けしごむ"]\n',
+        answer: 'items = ["ペン", "ノート", "けしごむ"]\nprint(items[0])',
+        check: { type: 'exact', expected: ['ペン'] }
+      },
+      {
+        id: 29, stage: 4, icon: icons.night,
+        title: '3かい「おやすみ」のあとに「ぐっすり」',
+        prompt: 'for で 3かい「おやすみ」、そのあとに（さげずに！）「ぐっすり」と だそう！',
+        tip: '3ぎょうめは スペースを さげないから、くりかえしが おわった あとに 1かいだけ でるよ！',
+        diagram: [
+          [t('red', 'for i in range(', 'for i in range('), t('orange', '3', '3'), t('red', '):', '):')],
+          [t('purple', '4つ', '    '), t('green', 'くりかえす', 'print("おやすみ")')],
+          [t('green', 'おわったら1かい', 'print("ぐっすり")')]
+        ],
+        starter: '',
+        answer: 'for i in range(3):\n    print("おやすみ")\nprint("ぐっすり")',
+        check: { type: 'exact', expected: ['おやすみ', 'おやすみ', 'おやすみ', 'ぐっすり'] }
+      },
+      {
+        id: 30, stage: 4, icon: icons.trophy,
+        title: 'そつぎょう チャレンジ！',
+        prompt: 'すきな ことばを 3かい だして、さいごに「できた！」と だしてみよう！',
+        tip: '30もんめ！ きみの さいごの 作品だ！ おうえんしてるよ！',
+        diagram: [
+          [t('red', 'for i in range(', 'for i in range('), t('orange', '3', '3'), t('red', '):', '):')],
+          [t('purple', '4つ', '    '), t('blue', 'すきなことば', 'print("やったー")')],
+          [t('green', 'さいごに', 'print("できた！")')]
+        ],
+        starter: '',
+        answer: 'for i in range(3):\n    print("やったー")\nprint("できた！")',
+        check: { type: 'graduation' }
+      }
+    ];
+
+    // =====================================================================
+    // 状態管理 & localStorage
+    // =====================================================================
+    const STORAGE_KEY = 'pyonpyon_python_cleared_v1';
+    let clearedSet = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) clearedSet = new Set(saved);
+    } catch (e) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...clearedSet]));
+      } catch (e) {}
+    }
+
+    let currentIdx = 0;
+    let diagramVisible = true;
+
+    // DOM参照
+    const headerMascotEl = document.getElementById('header-mascot');
+    const tipMascotEl = document.getElementById('tip-mascot');
+    const headerProgressPill = document.getElementById('header-progress-pill');
+    const progressBar = document.getElementById('progress-bar');
+
+    const stageBanner = document.getElementById('stage-banner');
+    const stageIllustration = document.getElementById('stage-illustration');
+    const stagePill = document.getElementById('stage-pill');
+    const stageName = document.getElementById('stage-name');
+    const stageSub = document.getElementById('stage-sub');
+    const clearedBadge = document.getElementById('cleared-badge');
+    const mobileClearedBadge = document.getElementById('mobile-cleared-badge');
+
+    const lessonIcon = document.getElementById('lesson-icon');
+    const lessonNum = document.getElementById('lesson-num');
+    const lessonTitle = document.getElementById('lesson-title');
+    const lessonPrompt = document.getElementById('lesson-prompt');
+    const lessonTip = document.getElementById('lesson-tip');
+
+    const diagramPanel = document.getElementById('diagram-panel');
+    const diagramRows = document.getElementById('diagram-rows');
+    const toggleDiagramBtn = document.getElementById('toggle-diagram-btn');
+    const toggleDiagramText = document.getElementById('toggle-diagram-text');
+
+    const codeEditor = document.getElementById('code-editor');
+    const lineNumbers = document.getElementById('line-numbers');
+    const resultCard = document.getElementById('result-card');
+    const outputArea = document.getElementById('output-area');
+    const feedbackArea = document.getElementById('feedback-area');
+
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    // マスコット初期描画
+    headerMascotEl.innerHTML = SVGs.mascot('happy');
+    tipMascotEl.innerHTML = SVGs.mascot('happy');
+
+    // =====================================================================
+    // 文字サイズ切り替え
+    // =====================================================================
+    document.querySelectorAll('.scale-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.documentElement.style.setProperty('--scale', btn.dataset.scale);
+        document.querySelectorAll('.scale-btn').forEach(b => {
+          b.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+          b.classList.add('text-slate-500');
+        });
+        btn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+        btn.classList.remove('text-slate-500');
+      });
+    });
+
+    // =====================================================================
+    // 行番号同期
+    // =====================================================================
+    function updateLineNumbers() {
+      const count = Math.max(1, codeEditor.value.split('\n').length);
+      lineNumbers.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+    }
+    codeEditor.addEventListener('input', updateLineNumbers);
+
+    // =====================================================================
+    // 進捗UI更新
+    // =====================================================================
+    function updateProgressUI() {
+      const done = clearedSet.size;
+      const total = lessons.length;
+      headerProgressPill.textContent = `${done}/${total}`;
+      progressBar.style.width = `${Math.round((done / total) * 100)}%`;
+      document.getElementById('modal-progress-text').textContent = `クリア: ${done} / ${total} もん`;
+    }
+
+    // =====================================================================
+    // レッスン描画
+    // =====================================================================
+    function renderLesson(idx) {
+      currentIdx = idx;
+      const lesson = lessons[idx];
+      const stage = stages.find(s => s.id === lesson.stage);
+      const isCleared = clearedSet.has(lesson.id);
+
+      // ステージバナー
+      stageBanner.className = `rounded-3xl p-4 sm:p-5 border-2 flex items-center gap-4 transition-colors ${stage.banner}`;
+      stageIllustration.innerHTML = stage.svg();
+      stagePill.className = `inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[11px] mb-1 ${stage.pill}`;
+      stagePill.textContent = `ステージ ${stage.id} / 4`;
+      stageName.textContent = stage.name;
+      stageSub.textContent = stage.sub;
+
+      clearedBadge.classList.toggle('hidden', !isCleared);
+      mobileClearedBadge.classList.toggle('hidden', !isCleared);
+
+      // 問題
+      lessonIcon.innerHTML = `<span class="text-3xl">${lesson.icon}</span>`;
+      lessonNum.textContent = `もんだい ${lesson.id} / ${lessons.length}`;
+      lessonTitle.textContent = lesson.title;
+      lessonPrompt.textContent = lesson.prompt;
+      lessonTip.textContent = lesson.tip;
+
+      // ずかい描画
+      diagramRows.innerHTML = lesson.diagram.map(row => `
+        <div class="flex flex-wrap items-end">
+          ${row.map(tok => `
+            <div class="tok t-${tok.color}">
+              <span class="tok-label">${tok.label}</span>
+              <span class="tok-code">${escapeHtml(tok.code)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      // エディタ初期化
+      codeEditor.value = lesson.starter;
+      updateLineNumbers();
+      resultCard.classList.add('hidden');
+      headerMascotEl.innerHTML = SVGs.mascot('happy');
+
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === lessons.length - 1;
+      updateProgressUI();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ヒント表示切替
+    toggleDiagramBtn.addEventListener('click', () => {
+      diagramVisible = !diagramVisible;
+      diagramPanel.classList.toggle('hidden', !diagramVisible);
+      toggleDiagramText.textContent = diagramVisible ? 'ヒントずかいを かくす' : 'ヒントずかいを みる';
+    });
+
+    // おたすけボタン挿入
+    document.querySelectorAll('.sym-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = btn.dataset.insert;
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        const val = codeEditor.value;
+        codeEditor.value = val.slice(0, start) + text + val.slice(end);
+        let pos = start + text.length;
+        if (text === 'print("")') pos = start + 7;
+        else if (text === '()' || text === '[]') pos = start + 1;
+        codeEditor.focus();
+        codeEditor.setSelectionRange(pos, pos);
+        updateLineNumbers();
+      });
+    });
+
+    document.getElementById('fill-example-btn').addEventListener('click', () => {
+      codeEditor.value = lessons[currentIdx].answer;
+      updateLineNumbers();
+      codeEditor.focus();
+    });
+
+    document.getElementById('clear-code-btn').addEventListener('click', () => {
+      codeEditor.value = lessons[currentIdx].starter;
+      updateLineNumbers();
+      codeEditor.focus();
+    });
+
+    prevBtn.addEventListener('click', () => { if (currentIdx > 0) renderLesson(currentIdx - 1); });
+    nextBtn.addEventListener('click', () => { if (currentIdx < lessons.length - 1) renderLesson(currentIdx + 1); });
+
+    // =====================================================================
+    // 子ども向けPythonシミュレーター
+    // =====================================================================
+    function evalExpr(expr, vars) {
+      expr = expr.trim();
+      if (!expr) return { ok: false, msg: 'なかみが からっぽだよ！' };
+
+      // + で文字列連結 or 足し算（クォート外の + で分割）
+      const parts = splitTopLevelPlus(expr);
+      if (parts.length > 1) {
+        let vals = [];
+        let hasStr = false;
+        for (const p of parts) {
+          const r = evalExpr(p, vars);
+          if (!r.ok) return r;
+          if (typeof r.value === 'string') hasStr = true;
+          vals.push(r.value);
+        }
+        if (hasStr) {
+          return { ok: true, value: vals.map(v => String(v)).join('') };
+        }
+        return { ok: true, value: vals.reduce((a, b) => Number(a) + Number(b), 0) };
+      }
+
+      // 文字列リテラル
+      if ((expr.startsWith('"') && expr.endsWith('"') && expr.length >= 2) ||
+          (expr.startsWith("'") && expr.endsWith("'") && expr.length >= 2)) {
+        return { ok: true, value: expr.slice(1, -1) };
+      }
+
+      // リストインデックス items[0]
+      const idxMatch = expr.match(/^([a-zA-Z_]\w*)\[\s*(\d+)\s*\]$/);
+      if (idxMatch) {
+        const listName = idxMatch[1];
+        const idx = Number(idxMatch[2]);
+        if (!Array.isArray(vars[listName])) {
+          return { ok: false, msg: `「${listName}」という リストが みつからないよ！` };
+        }
+        if (idx < 0 || idx >= vars[listName].length) {
+          return { ok: false, msg: `${idx}ばんめ は ないみたい！ 0から ${vars[listName].length - 1} を えらんでね。` };
+        }
+        return { ok: true, value: vars[listName][idx] };
+      }
+
+      // 単純な四則演算 ( - * // / )
+      const arithMatch = expr.match(/^([a-zA-Z_]\w*|\d+)\s*(\/\/|[+\-*/])\s*([a-zA-Z_]\w*|\d+)$/);
+      if (arithMatch) {
+        const left = isNaN(Number(arithMatch[1])) ? vars[arithMatch[1]] : Number(arithMatch[1]);
+        const op = arithMatch[2];
+        const right = isNaN(Number(arithMatch[3])) ? vars[arithMatch[3]] : Number(arithMatch[3]);
+        if (left === undefined || right === undefined) {
+          return { ok: false, msg: 'けいさんする すうじや はこが みつからないよ！' };
+        }
+        if (op === '+') return { ok: true, value: left + right };
+        if (op === '-') return { ok: true, value: left - right };
+        if (op === '*') return { ok: true, value: left * right };
+        if (op === '//') return { ok: true, value: Math.floor(left / right) };
+        if (op === '/') return { ok: true, value: left / right };
+      }
+
+      // 数値
+      if (/^-?\d+(\.\d+)?$/.test(expr)) {
+        return { ok: true, value: Number(expr) };
+      }
+
+      // 変数
+      if (vars.hasOwnProperty(expr)) {
+        return { ok: true, value: vars[expr] };
+      }
+
+      // クォート忘れ
+      return {
+        ok: false,
+        msg: `「${expr}」の まえと うしろに "（ちょんちょん）を つけてみよう！ 例: "${expr}"`
+      };
+    }
+
+    function splitTopLevelPlus(str) {
+      const res = [];
+      let cur = '';
+      let inQuote = null;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if ((ch === '"' || ch === "'") && !inQuote) inQuote = ch;
+        else if (ch === inQuote) inQuote = null;
+        if (ch === '+' && !inQuote) {
+          res.push(cur);
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    function execSimpleLine(line, vars, output) {
+      const t = line.trim();
+      if (t.startsWith('print')) {
+        if (!t.startsWith('print(') || !t.endsWith(')')) {
+          return { ok: false, msg: 'print の うしろに ( と ) を つけよう！' };
+        }
+        const inner = t.slice(6, -1).trim();
+        const r = evalExpr(inner, vars);
+        if (!r.ok) return r;
+        output.push(String(r.value));
+        return { ok: true };
+      }
+      return { ok: false, msg: `「${t}」の かきかたが うまく よめなかったよ。ずかいと くらべてみてね！` };
+    }
+
+    function runPython(raw) {
+      const code = raw.replace(/\r\n/g, '\n');
+      if (!code.trim()) {
+        return { ok: false, msg: 'まだ なにも かかれてないよ！「ヒントずかい」や「おてほんを いれる」を つかってみてね！' };
+      }
+
+      // 全角記号チェック
+      if (/[　“”‘’（）：＝＋［］]/.test(code)) {
+        return {
+          ok: false,
+          msg: 'ぜんかくの きごう（や スペース）が まざっているよ！ おたすけボタンを おして はんかくに なおしてね。'
+        };
+      }
+
+      const rawLines = code.split('\n').filter(l => l.trim() !== '');
+      const vars = {};
+      const output = [];
+      let i = 0;
+
+      while (i < rawLines.length) {
+        const line = rawLines[i];
+        const trimmed = line.trim();
+
+        // リスト/変数代入
+        const assignMatch = trimmed.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+        if (assignMatch && !trimmed.startsWith('if ') && !trimmed.startsWith('for ')) {
+          const name = assignMatch[1];
+          const expr = assignMatch[2].trim();
+          if (expr.startsWith('[') && expr.endsWith(']')) {
+            const inner = expr.slice(1, -1).trim();
+            vars[name] = inner
+              ? inner.split(',').map(s => s.trim().replace(/^["']|["']$/g, ''))
+              : [];
+          } else {
+            const r = evalExpr(expr, vars);
+            if (!r.ok) return r;
+            vars[name] = r.value;
+          }
+          i++;
+          continue;
+        }
+
+        // for 文
+        if (trimmed.startsWith('for ')) {
+          if (!trimmed.endsWith(':')) {
+            return { ok: false, msg: 'for の ぎょうの さいごに :（コロン）を わすれているよ！' };
+          }
+          // ブロック収集
+          const body = [];
+          let j = i + 1;
+          while (j < rawLines.length && /^\s+/.test(rawLines[j])) {
+            if (rawLines[j].match(/^(\s*)/)[1].length < 2) {
+              return { ok: false, msg: 'for の つぎの ぎょうは、はんかくスペースを 4つ さげてね！' };
+            }
+            body.push(rawLines[j].trim());
+            j++;
+          }
+          if (body.length === 0) {
+            return { ok: false, msg: 'for の つぎの ぎょうは、はんかくスペースを 4つ さげて やりたいことを かいてね！' };
+          }
+
+          const rangeM = trimmed.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+range\(\s*(\d+)\s*\):$/);
+          const listM = trimmed.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+([a-zA-Z_]\w*):$/);
+
+          if (rangeM) {
+            const vName = rangeM[1];
+            const count = Number(rangeM[2]);
+            for (let k = 0; k < count; k++) {
+              const local = { ...vars, [vName]: k };
+              for (const b of body) {
+                const r = execSimpleLine(b, local, output);
+                if (!r.ok) return r;
+              }
+            }
+          } else if (listM) {
+            const itemName = listM[1];
+            const listName = listM[2];
+            if (!Array.isArray(vars[listName])) {
+              return { ok: false, msg: `「${listName}」という リストが みつからないよ！` };
+            }
+            for (const item of vars[listName]) {
+              const local = { ...vars, [itemName]: item };
+              for (const b of body) {
+                const r = execSimpleLine(b, local, output);
+                if (!r.ok) return r;
+              }
+            }
+          } else {
+            return { ok: false, msg: 'for の かきかたを もういちど ずかいと くらべてみてね！' };
+          }
+          i = j;
+          continue;
+        }
+
+        // if / else 文
+        if (trimmed.startsWith('if ')) {
+          if (!trimmed.endsWith(':')) {
+            return { ok: false, msg: 'if の ぎょうの さいごに :（コロン）を わすれているよ！' };
+          }
+          const ifBody = [];
+          let j = i + 1;
+          while (j < rawLines.length && /^\s+/.test(rawLines[j])) {
+            if (rawLines[j].match(/^(\s*)/)[1].length < 2) {
+              return { ok: false, msg: 'if の つぎの ぎょうは、はんかくスペースを 4つ さげてね！' };
+            }
+            ifBody.push(rawLines[j].trim());
+            j++;
+          }
+          if (ifBody.length === 0) {
+            return { ok: false, msg: 'if の つぎの ぎょうは、はんかくスペースを 4つ さげて やりたいことを かいてね！' };
+          }
+
+          let elseBody = [];
+          if (j < rawLines.length && rawLines[j].trim() === 'else:') {
+            j++;
+            while (j < rawLines.length && /^\s+/.test(rawLines[j])) {
+              elseBody.push(rawLines[j].trim());
+              j++;
+            }
+          }
+
+          const condM = trimmed.match(/^if\s+([a-zA-Z_]\w*)\s*(>=|<=|>|<|==|!=)\s*(.+):$/);
+          if (!condM) {
+            return { ok: false, msg: 'if の じょうけん（例: score >= 80）を かくにんしてね！' };
+          }
+          const lhs = vars[condM[1]];
+          const op = condM[2];
+          const rhsRes = evalExpr(condM[3], vars);
+          if (!rhsRes.ok) return rhsRes;
+          const rhs = rhsRes.value;
+
+          let okCond = false;
+          if (op === '>=') okCond = lhs >= rhs;
+          if (op === '<=') okCond = lhs <= rhs;
+          if (op === '>') okCond = lhs > rhs;
+          if (op === '<') okCond = lhs < rhs;
+          if (op === '==') okCond = lhs == rhs;
+          if (op === '!=') okCond = lhs != rhs;
+
+          const runBody = okCond ? ifBody : elseBody;
+          for (const b of runBody) {
+            const r = execSimpleLine(b, vars, output);
+            if (!r.ok) return r;
+          }
+          i = j;
+          continue;
+        }
+
+        // 単発 print
+        const r = execSimpleLine(trimmed, vars, output);
+        if (!r.ok) return r;
+        i++;
+      }
+
+      return { ok: true, output };
+    }
+
+    // 紙吹雪
+    function fireConfetti() {
+      const layer = document.getElementById('confetti-layer');
+      layer.innerHTML = '';
+      const colors = ['#60A5FA', '#F87171', '#FBBF24', '#34D399', '#A78BFA', '#FB7185'];
+      for (let i = 0; i < 48; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.width = (8 + Math.random() * 8) + 'px';
+        el.style.height = (8 + Math.random() * 8) + 'px';
+        el.style.background = colors[i % colors.length];
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '3px';
+        el.style.animationDelay = (Math.random() * 0.4) + 's';
+        layer.appendChild(el);
+      }
+      setTimeout(() => { layer.innerHTML = ''; }, 3300);
+    }
+
+    // =====================================================================
+    // Runボタン & 答え合わせ
+    // =====================================================================
+    document.getElementById('run-btn').addEventListener('click', () => {
+      const lesson = lessons[currentIdx];
+      const res = runPython(codeEditor.value);
+
+      resultCard.classList.remove('hidden');
+      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      if (!res.ok) {
+        outputArea.className = 'rounded-2xl p-4 sm:p-5 border-2 bg-rose-50/70 border-rose-200 text-rose-700 code-font ts-base';
+        outputArea.textContent = '（エラーで とまっちゃった）';
+        feedbackArea.className = 'rounded-3xl p-5 border-2 bg-rose-50 border-rose-200 text-rose-900 flex flex-col sm:flex-row items-center gap-4';
+        feedbackArea.innerHTML = `
+          <div class="w-14 h-14 shrink-0">${SVGs.mascot('happy')}</div>
+          <div class="text-center sm:text-left">
+            <div class="font-black ts-lg text-rose-600">もうちょっと！</div>
+            <p class="ts-base font-bold mt-0.5">${res.msg}</p>
+          </div>
+        `;
+        return;
+      }
+
+      outputArea.className = 'rounded-2xl p-4 sm:p-5 border-2 bg-slate-50 border-slate-200 text-slate-800 code-font ts-code whitespace-pre-wrap';
+      outputArea.textContent = res.output.length ? res.output.join('\n') : '（なにも でなかったよ）';
+
+      // 判定
+      let isCorrect = false;
+      const chk = lesson.check;
+      if (chk.type === 'exact') {
+        isCorrect = res.output.length === chk.expected.length && res.output.every((v, i) => v === chk.expected[i]);
+      } else if (chk.type === 'oneOf') {
+        isCorrect = chk.expected.some(exp => res.output.length === exp.length && res.output.every((v, i) => v === exp[i]));
+      } else if (chk.type === 'anyNonEmpty') {
+        isCorrect = res.output.length >= chk.minLines && res.output[0].trim().length > 0;
+      } else if (chk.type === 'graduation') {
+        isCorrect = res.output.length >= 4 && res.output[res.output.length - 1] === 'できた！';
+      }
+
+      if (isCorrect) {
+        clearedSet.add(lesson.id);
+        saveProgress();
+        updateProgressUI();
+        clearedBadge.classList.remove('hidden');
+        mobileClearedBadge.classList.remove('hidden');
+        headerMascotEl.innerHTML = SVGs.mascot('cheer');
+        fireConfetti();
+
+        feedbackArea.className = 'rounded-3xl p-5 border-2 bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-col sm:flex-row items-center gap-4 animate-pop';
+        feedbackArea.innerHTML = `
+          ${SVGs.hanamaru()}
+          <div class="text-center sm:text-left flex-1">
+            <div class="font-black ts-xl text-emerald-600">${lesson.id === 30 ? 'ぜんぶ そつぎょう！！ おめでとう！！' : 'だいせいかい！！ はなまる！'}</div>
+            <p class="ts-base font-bold mt-1">バッチリ うごかせたね！ すごいぞ！</p>
+          </div>
+          ${currentIdx < lessons.length - 1
+            ? `<button id="inline-next-btn" class="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-black ts-sm shadow transition active:scale-95 shrink-0">つぎのもんだい →</button>`
+            : ''}
+        `;
+        const inlineNext = document.getElementById('inline-next-btn');
+        if (inlineNext) inlineNext.addEventListener('click', () => renderLesson(currentIdx + 1));
+      } else {
+        const expectedText = chk.expected
+          ? (Array.isArray(chk.expected[0]) ? chk.expected[0].join(' / ') : chk.expected.join(' / '))
+          : 'すきなことばを3かい と さいごに「できた！」';
+        feedbackArea.className = 'rounded-3xl p-5 border-2 bg-amber-50 border-amber-200 text-amber-900 flex flex-col sm:flex-row items-center gap-4';
+        feedbackArea.innerHTML = `
+          <div class="text-4xl shrink-0">🤔</div>
+          <div class="text-center sm:text-left">
+            <div class="font-black ts-lg text-amber-700">おしい！ うごいたけど ちがうみたい</div>
+            <p class="ts-sm font-bold mt-1">きみの こたえ：<span class="underline">${escapeHtml(res.output.join(' / ') || 'なし')}</span></p>
+            <p class="ts-sm font-bold">おてほんの こたえ：<span class="text-emerald-700">${escapeHtml(expectedText)}</span></p>
+          </div>
+        `;
+      }
+    });
+
+    // =====================================================================
+    // 問題一覧モーダル
+    // =====================================================================
+    const mapModal = document.getElementById('map-modal');
+    const mapContent = document.getElementById('map-content');
+
+    function renderMap() {
+      mapContent.innerHTML = stages.map(stage => {
+        const list = lessons.filter(l => l.stage === stage.id);
+        return `
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${stage.pill}">ステージ ${stage.id}</span>
+              <h3 class="font-black text-slate-800 text-sm sm:text-base">${stage.name}</h3>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${list.map(l => {
+                const done = clearedSet.has(l.id);
+                const active = lessons[currentIdx].id === l.id;
+                return `
+                  <button data-goto="${l.id - 1}" class="map-item p-3 rounded-2xl border-2 text-left transition active:scale-95 ${
+                    active
+                      ? 'border-blue-500 bg-blue-50'
+                      : done
+                        ? 'border-emerald-200 bg-emerald-50/70'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-black ${active ? 'text-blue-600' : 'text-slate-500'}">Q${l.id}</span>
+                      <span class="text-base">${done ? '💮' : l.icon}</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-700 mt-1 line-clamp-2">${l.title}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      mapContent.querySelectorAll('.map-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          renderLesson(Number(btn.dataset.goto));
+          mapModal.classList.add('hidden');
+        });
+      });
+    }
+
+    document.getElementById('open-map-btn').addEventListener('click', () => {
+      renderMap();
+      mapModal.classList.remove('hidden');
+    });
+    document.getElementById('close-map-btn').addEventListener('click', () => mapModal.classList.add('hidden'));
+    document.getElementById('close-map-btn-2').addEventListener('click', () => mapModal.classList.add('hidden'));
+    mapModal.addEventListener('click', e => { if (e.target === mapModal) mapModal.classList.add('hidden'); });
+
+    document.getElementById('reset-progress-btn').addEventListener('click', () => {
+      clearedSet.clear();
+      saveProgress();
+      updateProgressUI();
+      renderMap();
+      renderLesson(currentIdx);
+    });
+
+    // 初期起動
+    renderLesson(0);
+  </script>
+</body>
+</html>
